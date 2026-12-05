@@ -157,6 +157,7 @@ nextz5-toolkit/
 ├─ docs/                    教程、风险、回原厂、SAPP、FAQ、技术说明
 ├─ tools/build_exe.py       PyInstaller 打包脚本
 ├─ tests/                   内置数据与容器自检
+├─ licenses/                上游许可证文本
 └─ build_exe.ps1            一键打包
 ```
 

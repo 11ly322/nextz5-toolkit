@@ -24,7 +24,7 @@
 | [WonderLantern/z5-sapp-rescue](https://github.com/WonderLantern/z5-sapp-rescue) | 见其仓库 | SAPP 救援思路；本仓库不分发其文件 |
 | [11ly322/nextz5-fw](https://github.com/11ly322/nextz5-fw) | MIT | 1.99 补丁、LUT、柔光、NP3、回原厂实测与文档 |
 
-卡模块中包含按 SIL OFL 1.1 授权的 Noto Sans / Noto Sans CJK 字形（电量数字与中文字形扩展）。相关许可文本随上游项目发布。
+卡模块中包含按 SIL OFL 1.1 授权的 Noto Sans / Noto Sans CJK 字形（电量数字与中文字形扩展）。完整许可证文本见 `licenses/OFL-Noto-CJK.txt`；WonderLantern 的 MIT 许可证文本见 `licenses/wonder-lantern-z5-MIT.txt`。
 
 ## 默认快门音效
 
