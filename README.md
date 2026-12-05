@@ -198,6 +198,7 @@ EG165050.BIN  70db6524052df0c86eeb421ee87f6220ca1ec0cc6743219a5f0459937b4fbaee  
 - 竖拍功能、连拍提速仍是测试功能。
 - 回原厂只重写 MAIN，不会把 EX / VR / TPT 等子模块恢复成出厂版本；要完全恢复子模块只能走尼康维修。
 - 本工具不提供 SAPP 救援文件；黑屏救援见 [docs/SAPP-RESCUE.md](docs/SAPP-RESCUE.md)。
+- exe 没有代码签名，SmartScreen 可能提示“未知发布者”；单文件 exe 需要可写的系统临时目录。遇到启动问题见 [FAQ 第 18 条](docs/FAQ.md#18-双击-exe-没反应或报-could-not-create-temporary-directory)。
 
 ## 12. 许可与致谢
 

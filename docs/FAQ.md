@@ -88,3 +88,21 @@ MAIN 模块 34,603,578 B，加 7,072 B 工程代码，再加 2 B 文件 CRC，�
 ## 17. 哪里反馈问题？
 
 请附上：相机型号、当前版本页照片、卡上文件列表、生成目录里的 `build-info.json`、`SHA256SUMS.txt`，以及出问题时的屏幕照片。不要在公开 issue 里上传原厂或生成后的固件。
+
+## 18. 双击 exe 没反应，或报 `Could not create temporary directory`
+
+单文件 exe 启动时会先解压到系统临时目录。如果临时目录不可写、被杀软拦截，或系统盘空间不足，就会报这个错。可以：
+
+- 确认 `%TEMP%` 指向一个可写目录（默认 `C:\Users\你的用户名\AppData\Local\Temp`）；
+- 在命令行里临时指定可写目录后再启动：
+
+  ```powershell
+  $env:TEMP = "$env:LOCALAPPDATA\Temp"
+  $env:TMP  = $env:TEMP
+  .\NextZ5-Toolkit.exe
+  ```
+
+- 或者直接从源码运行：`python nextz5-toolkit.py`。
+
+exe 没有代码签名，Windows SmartScreen 可能提示“未知发布者”。可以核对发布页的 SHA-256，或自己从源码构建。
+
