@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+build/
+dist/
+*.spec
+tmp_out/
+tmp_card/
+tmp_restore/
+*.log
+.venv/
+venv/
