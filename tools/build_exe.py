@@ -40,14 +40,21 @@ def main():
         '--distpath', str(dist), '--workpath', str(work / 'work'), '--specpath', str(work / 'spec'),
         '--add-data', str(ROOT / 'data') + sep + 'data',
         '--add-data', str(ROOT / 'docs') + sep + 'docs',
+        '--add-data', str(ROOT / 'firmware-manifest.json') + sep + '.',
         '--add-data', str(ROOT / 'README.md') + sep + '.',
         '--add-data', str(ROOT / 'LICENSE') + sep + '.',
         '--add-data', str(ROOT / 'NOTICE.md') + sep + '.',
+        '--add-data', str(ROOT / 'SYNC_STATUS.md') + sep + '.',
         '--hidden-import', 'z5toolkit.gui',
         '--collect-submodules', 'z5toolkit',
     ]
     if not args.console:
         command.append('--windowed')
+    try:
+        import tkinterdnd2  # noqa: F401
+        command.extend(['--collect-all', 'tkinterdnd2'])
+    except ImportError:
+        print('tkinterdnd2 not installed: drag-and-drop will fall back to the file picker')
     command.append(str(ROOT / 'nextz5-toolkit.py'))
     print(' '.join(command))
     subprocess.run(command, check=True, cwd=str(ROOT))

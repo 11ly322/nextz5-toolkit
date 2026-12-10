@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""NextZ5 Toolkit core: verify the official Z 5 C 1.50 package, rebuild the
-camera-verified 1.99 MAIN module, build the stock-MAIN restore module and lay
-out the card files.
+"""NextZ5 Toolkit core: verify the official Z 5 C 1.50 package, rebuild a
+firmware profile (mainline B113 or legacy 1.9.2), build the stock-MAIN restore
+module and lay out the card files.
 
 No network access, no third-party packages, no local web server.
 """
@@ -10,18 +10,20 @@ from __future__ import annotations
 import binascii
 import hashlib
 import json
-import os
 import shutil
 import struct
 import sys
-import tempfile
 from datetime import datetime
 from pathlib import Path
 
+from . import fontrepack
+
 APP_NAME = 'NextZ5 Toolkit'
-VERSION = '1.0.0'
-DATA_DIR = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent.parent)) / 'data'
-DOCS_DIR = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent.parent)) / 'docs'
+VERSION = '1.1.0'
+ROOT_DIR = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent.parent))
+DATA_DIR = ROOT_DIR / 'data'
+DOCS_DIR = ROOT_DIR / 'docs'
+MANIFEST_PATH = ROOT_DIR / 'firmware-manifest.json'
 
 PERIOD = 1 << 24
 HEADER = 0x20
@@ -51,13 +53,52 @@ def _load_json(path):
         raise ToolkitError('内置数据损坏：%s（%s）' % (path, e))
 
 
-def load_manifest():
-    return _load_json(DATA_DIR / 'patches.json')
+# ---------------------------------------------------------------------------
+# profiles
+# ---------------------------------------------------------------------------
+
+def load_firmware_manifest():
+    data = _load_json(MANIFEST_PATH)
+    if data.get('schema') != 1 or not data.get('profiles'):
+        raise ToolkitError('firmware-manifest.json 格式不对。')
+    return data
 
 
-def load_appends(manifest=None):
-    manifest = manifest or load_manifest()
-    path = DATA_DIR / manifest['layout']['appends_file']
+def list_profiles():
+    """Return the profile list from firmware-manifest.json."""
+    return load_firmware_manifest()['profiles']
+
+
+def default_profile_id():
+    return load_firmware_manifest().get('default_profile') or list_profiles()[0]['id']
+
+
+def get_profile(profile_id=None):
+    manifest = load_firmware_manifest()
+    wanted = profile_id or manifest.get('default_profile') or manifest['profiles'][0]['id']
+    for profile in manifest['profiles']:
+        if profile['id'] == wanted:
+            return profile
+    raise ToolkitError('未知固件配置：%s（可选：%s）' % (
+        wanted, ', '.join(p['id'] for p in manifest['profiles'])))
+
+
+def profile_data_dir(profile_id=None):
+    profile = get_profile(profile_id)
+    pack = profile.get('data_pack', '')
+    if pack.startswith('data/'):
+        pack = pack[5:]
+    return DATA_DIR / pack
+
+
+def load_manifest(profile_id=None):
+    return _load_json(profile_data_dir(profile_id) / 'patches.json')
+
+
+def load_appends(manifest=None, profile_id=None):
+    manifest = manifest or load_manifest(profile_id)
+    data_dir = profile_data_dir(profile_id) if profile_id else profile_data_dir(manifest.get('profile'))
+    path = data_dir / manifest['layout']['appends_file']
     try:
         data = path.read_bytes()
     except OSError as e:
@@ -170,14 +211,22 @@ def extract_stock_main(raw, manifest=None):
     return main, modules, body
 
 
-def verify_source(path):
-    """Check a user-supplied official package; returns a summary dict."""
+def verify_source(path, profile_id=None):
+    """Check a user-supplied official package against one profile."""
+    profile = get_profile(profile_id)
+    manifest = load_manifest(profile['id'])
     path = Path(path)
     if not path.is_file():
         raise ToolkitError('找不到原厂固件文件：%s' % path)
     raw = path.read_bytes()
-    main, modules, body = extract_stock_main(raw)
-    manifest = load_manifest()
+    main, modules, body = extract_stock_main(raw, manifest)
+    warnings = []
+    if not profile.get('firmware', {}).get('camera_verified'):
+        warnings.append('该固件组合尚未实机验证。')
+    if profile['restore'].get('sha256') is None:
+        warnings.append('回原厂文件没有固定哈希，属于本地生成候选。')
+    elif not profile['restore'].get('camera_verified'):
+        warnings.append('回原厂文件已固定哈希，但尚未实机验证。')
     return {
         'path': str(path),
         'package_size': len(raw),
@@ -185,50 +234,80 @@ def verify_source(path):
         'main_size': len(main),
         'main_sha256': sha256(main),
         'modules': [m['name'] for m in modules],
-        'expected_target': manifest['target']['sha256'],
+        'profile': profile['id'],
+        'profile_label': profile['label'],
+        'target_filename': profile['firmware']['filename'],
+        'target_size': profile['firmware']['size'],
+        'target_sha256': profile['firmware']['sha256'],
+        'target_version': profile['firmware'].get('version'),
+        'target_camera_verified': profile['firmware'].get('camera_verified', False),
+        'warnings': warnings,
     }
 
 
-def apply_patches(stock_main, manifest, appends):
-    """Rebuild the camera-verified 1.99 module."""
+def check_compatibility(source, profile_id=None):
+    """Return a status dict for the status band: ok / mismatch / error."""
+    try:
+        info = verify_source(source, profile_id)
+        return {'status': 'ok', 'info': info, 'message': '原厂包与 %s 匹配' % info['profile_label']}
+    except ToolkitError as e:
+        return {'status': 'error', 'info': None, 'message': str(e)}
+
+
+def apply_patches(stock_main, manifest, appends, data_dir=None):
+    """Rebuild the profile's camera-verified firmware."""
+    data_dir = data_dir or profile_data_dir(manifest.get('profile'))
     layout = manifest['layout']
-    payload = stock_main[:-2]
+    payload = bytearray(stock_main[:-2])
     if len(payload) != layout['payload_size']:
         raise ToolkitError('原厂 MAIN 长度不符合预期。')
     if sha256(stock_main) != manifest['stock']['main_sha256']:
         raise ToolkitError('原厂 MAIN 哈希不符合预期。')
     if crc16(stock_main) != 0:
         raise ToolkitError('原厂 MAIN CRC 不对。')
-    out = bytearray(payload)
-    for edit in manifest['edits']:
+    if 'font_repack' in manifest:
+        try:
+            fontrepack.repack_fonts_in_place(payload, manifest['font_repack'],
+                                            data_dir / manifest['font_repack']['glyphs_file'])
+        except ValueError as e:
+            raise ToolkitError('字体重排失败：%s' % e)
+    for edit in sorted(manifest['edits'], key=lambda e: int(e['offset'], 16)):
         offset = int(edit['offset'], 16)
         expected = bytes.fromhex(edit['expected'])
         replacement = bytes.fromhex(edit['replacement'])
         if len(expected) != len(replacement):
             raise ToolkitError('内置补丁数据不一致：%s' % edit['name'])
-        if out[offset:offset + len(expected)] != expected:
+        if payload[offset:offset + len(expected)] != expected:
             raise ToolkitError('原厂字节与补丁不匹配：%s（文件版本不对？）' % edit['name'])
-        out[offset:offset + len(replacement)] = replacement
-    out += appends
-    out += crc16(bytes(out)).to_bytes(2, 'big')
-    result = bytes(out)
+        payload[offset:offset + len(replacement)] = replacement
+    align = layout.get('appends_align', 4)
+    start = (len(payload) + align - 1) & ~(align - 1)
+    payload += bytes(start - len(payload)) + appends
+    payload += crc16(bytes(payload)).to_bytes(2, 'big')
+    result = bytes(payload)
     if len(result) != manifest['target']['size'] or sha256(result) != manifest['target']['sha256']:
         raise ToolkitError('生成结果与已验证固件不一致，已停止（内置数据可能损坏）。')
     return result
 
 
 def build_restore(stock_main, manifest, appends):
-    """Wrap the stock MAIN into the camera-verified single-module restore file."""
+    """Wrap the stock MAIN into a single-module restore file."""
     if sha256(stock_main) != manifest['stock']['main_sha256']:
         raise ToolkitError('原厂 MAIN 哈希不符合预期。')
     out = bytearray(stock_main + appends[2:])
     out += crc16(bytes(out)).to_bytes(2, 'big')
     result = bytes(out)
     restore = manifest['restore']
-    if len(result) != restore['size'] or sha256(result) != restore['sha256']:
-        raise ToolkitError('回原厂文件与已验证版本不一致，已停止（内置数据可能损坏）。')
+    if len(result) != restore['size']:
+        raise ToolkitError('回原厂文件大小与清单不一致，已停止。')
+    if restore.get('sha256') and sha256(result) != restore['sha256']:
+        raise ToolkitError('回原厂文件哈希与清单不一致，已停止。')
     return result
 
+
+# ---------------------------------------------------------------------------
+# output helpers
+# ---------------------------------------------------------------------------
 
 def write_new_file(path, data):
     path = Path(path)
@@ -252,8 +331,8 @@ def new_output_dir(parent, prefix):
     raise ToolkitError('无法创建不重名的输出文件夹。')
 
 
-def card_selection(include_lut=True, include_np3=True, include_sounds=True):
-    manifest = load_manifest()
+def card_selection(include_lut=True, include_np3=True, include_sounds=True, profile_id=None):
+    manifest = load_manifest(profile_id)
     files = manifest['card']['files']
     selected = []
     for rel in sorted(files):
@@ -267,16 +346,19 @@ def card_selection(include_lut=True, include_np3=True, include_sounds=True):
     return selected
 
 
-def write_card(dest, include_lut=True, include_np3=True, include_sounds=True, log=None):
+def write_card(dest, include_lut=True, include_np3=True, include_sounds=True, log=None,
+               profile_id=None):
     """Copy the verified card payload, add Z5LOG placeholders and checksums."""
-    manifest = load_manifest()
+    profile = get_profile(profile_id)
+    manifest = load_manifest(profile['id'])
+    data_dir = profile_data_dir(profile['id'])
     card = Path(dest)
     card.mkdir(parents=True, exist_ok=False)
     files = manifest['card']['files']
-    selected = card_selection(include_lut, include_np3, include_sounds)
+    selected = card_selection(include_lut, include_np3, include_sounds, profile['id'])
     for rel in selected:
         info = files[rel]
-        source = DATA_DIR / 'card' / rel
+        source = data_dir / 'card' / rel
         try:
             data = source.read_bytes()
         except OSError as e:
@@ -290,20 +372,17 @@ def write_card(dest, include_lut=True, include_np3=True, include_sounds=True, lo
             log('  卡文件 %s' % rel)
     if include_sounds and not any(rel.upper().endswith('.WAV') for rel in selected):
         raise ToolkitError('内置快门音效缺失。')
+    (card / 'Z5LOG').mkdir(parents=True, exist_ok=True)
     for i in range(1, 21):
-        (card / 'Z5LOG').mkdir(parents=True, exist_ok=True)
         (card / 'Z5LOG' / ('DIAG%02d.BIN' % i)).write_bytes(bytes(0x40000))
+    listing = '\r\n'.join('  ' + rel.replace('/', '\\') for rel in selected)
     (card / 'SD_CARD.txt').write_text(
         '把本目录下的全部内容复制到相机存储卡的根目录：\r\n'
-        '  Z5APP.BIN\r\n'
-        '  SHUTTER\\MENU.DAT  SHUTTER\\1.WAV ... 5.WAV\r\n'
-        '  Z5LOG\\DIAG01.BIN ... DIAG20.BIN\r\n'
-        '  LUT\\1.WL3L ... 9.WL3L（预设，可选）\r\n'
-        '  NIKON\\CUSTOMPC\\FC01.NP3 ... FC04.NP3（胶片预设，可选）\r\n'
-        '\r\n'
+        + listing +
+        '\r\n\r\nZ5LOG\\DIAG01.BIN ... DIAG20.BIN 由程序生成。\r\n'
         '相机自己新建的文件留不住，所以 MENU.DAT 和 Z5LOG 里的 20 个文件必须事先放好。\r\n'
         '没有 Z5APP.BIN 时相机按原厂逻辑运行。\r\n',
-        encoding='utf-8-sig', newline='\r\n')
+        encoding='utf-8-sig', newline='')
     write_checksums(card)
     return card
 
@@ -313,7 +392,7 @@ def write_docs(dest):
     dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=True)
     for name in ('RISK.md', 'FLASH-GUIDE.md', 'RESTORE-STOCK.md', 'SAPP-RESCUE.md',
-                 'FAQ.md', 'TECHNICAL.md', '使用说明.txt'):
+                 'FAQ.md', 'TECHNICAL.md', 'SYNC_STATUS.md', '使用说明.txt'):
         source = DOCS_DIR / name
         if source.is_file():
             shutil.copyfile(source, dest / name)
@@ -325,55 +404,67 @@ def write_checksums(root):
     for path in sorted(root.rglob('*')):
         if path.is_file() and path.name != 'SHA256SUMS.txt':
             lines.append('%s  %s' % (sha256(path.read_bytes()), path.relative_to(root).as_posix()))
-    (root / 'SHA256SUMS.txt').write_text('\r\n'.join(lines) + '\r\n', encoding='utf-8-sig')
+    (root / 'SHA256SUMS.txt').write_text('\r\n'.join(lines) + '\r\n', encoding='utf-8-sig', newline='')
 
 
-def _guide_text():
+def _guide_text(profile_id=None):
+    profile = get_profile(profile_id)
     for name in ('使用说明.txt', 'FLASH-GUIDE.txt'):
         path = DOCS_DIR / name
         if path.exists():
             return path.read_text(encoding='utf-8-sig')
-    return ('刷机有风险。请阅读仓库 docs/FLASH-GUIDE.md 与 docs/RISK.md。\r\n')
+    return ('%s：刷机有风险。请阅读 docs/FLASH-GUIDE.md 与 docs/RISK.md。\r\n' % profile['label'])
 
 
-def build_all(source, output_parent, include_lut=True, include_np3=True, include_sounds=True, log=None):
-    """One-shot build: 1.99 firmware + restore module + card folder."""
+def build_all(source, output_parent, include_lut=True, include_np3=True, include_sounds=True,
+              log=None, profile_id=None):
+    """One-shot build for one profile: firmware + restore + card folder."""
     log = log or (lambda text: None)
-    manifest = load_manifest()
+    profile = get_profile(profile_id)
+    manifest = load_manifest(profile['id'])
+    data_dir = profile_data_dir(profile['id'])
     raw = Path(source).read_bytes()
+    log('配置：%s' % profile['label'])
     log('校验原厂固件包……')
     stock_main, modules, body = extract_stock_main(raw, manifest)
     log('  MAIN SHA-256 %s' % sha256(stock_main))
-    appends = load_appends(manifest)
-    log('重建 1.99 固件（%d 处补丁）……' % len(manifest['edits']))
-    patched = apply_patches(stock_main, manifest, appends)
+    appends = load_appends(manifest, profile['id'])
+    log('重建 %s 固件（%d 处补丁%s）……' % (
+        profile['firmware'].get('version') or '', len(manifest['edits']),
+        ' + 字体重排' if 'font_repack' in manifest else ''))
+    patched = apply_patches(stock_main, manifest, appends, data_dir)
     log('  %s  %s' % (manifest['target']['filename'], sha256(patched)))
     log('生成回原厂模块……')
     restore = build_restore(stock_main, manifest, appends)
-    log('  %s  %s' % (manifest['restore']['filename'], sha256(restore)))
+    log('  %s  %s%s' % (manifest['restore']['filename'], sha256(restore),
+                        '' if profile['restore'].get('camera_verified') else '（未实机校验）'))
 
-    out = new_output_dir(output_parent, 'NextZ5-build')
+    out = new_output_dir(output_parent, 'NextZ5-%s' % profile['id'])
     out.mkdir(parents=True)
     (out / 'firmware').mkdir()
     (out / 'firmware' / manifest['target']['filename']).write_bytes(patched)
     (out / 'restore').mkdir()
     (out / 'restore' / manifest['restore']['filename']).write_bytes(restore)
     log('生成卡上文件……')
-    write_card(out / 'card', include_lut, include_np3, include_sounds, log)
+    write_card(out / 'card', include_lut, include_np3, include_sounds, log, profile['id'])
     write_docs(out / 'docs')
     (out / (manifest['target']['filename'] + '.sha256')).write_text(
-        '%s  %s\r\n' % (sha256(patched), manifest['target']['filename']), encoding='ascii')
+        '%s  %s\r\n' % (sha256(patched), manifest['target']['filename']), encoding='ascii', newline='')
     (out / (manifest['restore']['filename'] + '.sha256')).write_text(
-        '%s  %s\r\n' % (sha256(restore), manifest['restore']['filename']), encoding='ascii')
-    (out / '使用说明.txt').write_text(_guide_text(), encoding='utf-8-sig', newline='\r\n')
+        '%s  %s\r\n' % (sha256(restore), manifest['restore']['filename']), encoding='ascii', newline='')
+    guide = _guide_text(profile['id']).replace('\r\n', '\n').replace('\n', '\r\n')
+    (out / '使用说明.txt').write_text(guide, encoding='utf-8-sig', newline='')
     info = {
         'tool': APP_NAME,
         'tool_version': VERSION,
+        'profile': profile['id'],
+        'profile_label': profile['label'],
         'generated_at': datetime.now().astimezone().isoformat(timespec='seconds'),
         'source_package_sha256': sha256(raw),
         'stock_main_sha256': sha256(stock_main),
         'firmware': {'file': manifest['target']['filename'], 'size': len(patched), 'sha256': sha256(patched)},
-        'restore': {'file': manifest['restore']['filename'], 'size': len(restore), 'sha256': sha256(restore)},
+        'restore': {'file': manifest['restore']['filename'], 'size': len(restore), 'sha256': sha256(restore),
+                    'camera_verified': profile['restore'].get('camera_verified', False)},
         'card_module_sha256': manifest['card']['module_sha256'],
         'options': {'lut': include_lut, 'np3': include_np3, 'sounds': include_sounds},
     }
@@ -383,30 +474,35 @@ def build_all(source, output_parent, include_lut=True, include_np3=True, include
     return out
 
 
-def build_card_only(output_parent, include_lut=True, include_np3=True, include_sounds=True, log=None):
-    out = new_output_dir(output_parent, 'NextZ5-card')
-    write_card(out, include_lut, include_np3, include_sounds, log)
+def build_card_only(output_parent, include_lut=True, include_np3=True, include_sounds=True,
+                    log=None, profile_id=None):
+    profile = get_profile(profile_id)
+    out = new_output_dir(output_parent, 'NextZ5-%s-card' % profile['id'])
+    write_card(out, include_lut, include_np3, include_sounds, log, profile['id'])
     write_docs(out / 'docs')
-    (out / '使用说明.txt').write_text(_guide_text(), encoding='utf-8-sig', newline='\r\n')
+    guide = _guide_text(profile['id']).replace('\r\n', '\n').replace('\n', '\r\n')
+    (out / '使用说明.txt').write_text(guide, encoding='utf-8-sig', newline='')
     write_checksums(out)
     log('完成：%s' % out)
     return out
 
 
-def build_restore_only(source, output_parent, log=None):
+def build_restore_only(source, output_parent, log=None, profile_id=None):
     log = log or (lambda text: None)
-    manifest = load_manifest()
+    profile = get_profile(profile_id)
+    manifest = load_manifest(profile['id'])
     raw = Path(source).read_bytes()
+    log('配置：%s' % profile['label'])
     log('校验原厂固件包……')
     stock_main, modules, body = extract_stock_main(raw, manifest)
-    appends = load_appends(manifest)
+    appends = load_appends(manifest, profile['id'])
     log('生成回原厂模块……')
     restore = build_restore(stock_main, manifest, appends)
-    out = new_output_dir(output_parent, 'NextZ5-restore')
+    out = new_output_dir(output_parent, 'NextZ5-%s-restore' % profile['id'])
     out.mkdir(parents=True)
     (out / manifest['restore']['filename']).write_bytes(restore)
     (out / (manifest['restore']['filename'] + '.sha256')).write_text(
-        '%s  %s\r\n' % (sha256(restore), manifest['restore']['filename']), encoding='ascii')
+        '%s  %s\r\n' % (sha256(restore), manifest['restore']['filename']), encoding='ascii', newline='')
     (out / '回原厂说明.txt').write_text(
         '刷回原厂（只重写 MAIN）：\r\n'
         '1. 电量充满，卡上只放这一个 %s；\r\n'
@@ -418,7 +514,7 @@ def build_restore_only(source, output_parent, log=None):
         '在第 1 格停顿后取电池可能导致相机无法开机。\r\n'
         '\r\n'
         'SHA-256 %s\r\n' % (manifest['restore']['filename'], sha256(restore)),
-        encoding='utf-8-sig', newline='\r\n')
+        encoding='utf-8-sig', newline='')
     write_checksums(out)
     log('完成：%s' % out)
     return out

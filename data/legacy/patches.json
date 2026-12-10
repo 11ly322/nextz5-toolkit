@@ -1,0 +1,657 @@
+{
+ "schema": 1,
+ "tool": "NextZ5 Toolkit",
+ "target": {
+  "name": "NextZ5 1.99",
+  "version": "1.99",
+  "filename": "EG165099.BIN",
+  "size": 34610650,
+  "sha256": "761620014ac661c477abdc83f5324446af576ba1cd366b8c285942085bc1c505",
+  "camera_verified": true
+ },
+ "stock": {
+  "package_filename": "Z_5_0150.bin",
+  "package_size": 36011790,
+  "package_sha256": "efc0ce70dcafdd96c64e95d8d50f6b7f0509fc0c2840b28d12b6f9e4877ee776",
+  "main_name": "eg1650_015001.bi",
+  "main_size": 34603578,
+  "main_sha256": "1d9742a951ea8a8ebe695fa9bb1f29a3be73e16dfe4a8372d997e903bbc58e98"
+ },
+ "layout": {
+  "payload_offset": 0,
+  "payload_size": 34603576,
+  "appends_size": 7072,
+  "appends_sha256": "bbd06d5a3f01b1f8ca5ae508ef96ff03f6a0b70c3e595a8923f0d05c2200aed0",
+  "appends_file": "appends.bin",
+  "module_crc": "CRC-16/CCITT poly 0x1021, init 0, no reflection, big-endian, over payload+appends"
+ },
+ "edits": [
+  {
+   "name": "patch-001",
+   "offset": "0x000027",
+   "expected": "35302e3031",
+   "replacement": "39392e3030"
+  },
+  {
+   "name": "patch-002",
+   "offset": "0x00c020",
+   "expected": "20",
+   "replacement": "40"
+  },
+  {
+   "name": "patch-003",
+   "offset": "0x0140b4",
+   "expected": "40818fc190",
+   "replacement": "20818fc1b0"
+  },
+  {
+   "name": "patch-004",
+   "offset": "0x07f33a",
+   "expected": "2de9f041012605460021",
+   "replacement": "1bf117b000bf00bf00bf"
+  },
+  {
+   "name": "patch-005",
+   "offset": "0x122a7c",
+   "expected": "2de9f84f",
+   "replacement": "77f086b4"
+  },
+  {
+   "name": "patch-006",
+   "offset": "0x122f6c",
+   "expected": "95f800021e4900eb400001eb8001",
+   "replacement": "77f01ab200bf00bf00bf00bf00bf"
+  },
+  {
+   "name": "patch-007",
+   "offset": "0x123032",
+   "expected": "95f80012fa4a95f8210201eb410102eb8101",
+   "replacement": "77f0a7b100bf00bf00bf00bf00bf00bf00bf"
+  },
+  {
+   "name": "patch-008",
+   "offset": "0x123572",
+   "expected": "96f81e02ff4b",
+   "replacement": "76f027f700bf"
+  },
+  {
+   "name": "patch-009",
+   "offset": "0x1235d4",
+   "expected": "96f81e12e64b",
+   "replacement": "76f0f6f600bf"
+  },
+  {
+   "name": "patch-010",
+   "offset": "0x123f2e",
+   "expected": "f74800eb8101",
+   "replacement": "76f049f200bf"
+  },
+  {
+   "name": "patch-011",
+   "offset": "0x1255c6",
+   "expected": "fff7c5fe",
+   "replacement": "74f0fdf6"
+  },
+  {
+   "name": "patch-012",
+   "offset": "0x1264ca",
+   "expected": "fff712fe",
+   "replacement": "73f07bf7"
+  },
+  {
+   "name": "patch-013",
+   "offset": "0x12659a",
+   "expected": "fff7aafd",
+   "replacement": "73f013f7"
+  },
+  {
+   "name": "patch-014",
+   "offset": "0x1265d2",
+   "expected": "fff78efd",
+   "replacement": "73f0f7f6"
+  },
+  {
+   "name": "patch-015",
+   "offset": "0x126ba2",
+   "expected": "c2f07afc",
+   "replacement": "73f00ff4"
+  },
+  {
+   "name": "patch-016",
+   "offset": "0x126e48",
+   "expected": "fff753f9",
+   "replacement": "73f0bcf2"
+  },
+  {
+   "name": "patch-017",
+   "offset": "0x126e5a",
+   "expected": "fff74af9",
+   "replacement": "73f0b3f2"
+  },
+  {
+   "name": "patch-018",
+   "offset": "0x1582b2",
+   "expected": "b9f1000f13d0032c11d106e0",
+   "replacement": "dff804f000bfe906121200bf"
+  },
+  {
+   "name": "patch-019",
+   "offset": "0x1583ea",
+   "expected": "b9f1000f13d0032e11d106e0",
+   "replacement": "dff804f000bf2907121200bf"
+  },
+  {
+   "name": "patch-020",
+   "offset": "0x16b388",
+   "expected": "7df08dff",
+   "replacement": "2ff020f0"
+  },
+  {
+   "name": "patch-021",
+   "offset": "0x16d268",
+   "expected": "fef71bf9",
+   "replacement": "2df0acf0"
+  },
+  {
+   "name": "patch-022",
+   "offset": "0x1704a8",
+   "expected": "fcf7b4fd",
+   "replacement": "29f08cf7"
+  },
+  {
+   "name": "patch-023",
+   "offset": "0x1705bc",
+   "expected": "fff7dbff",
+   "replacement": "29f002f7"
+  },
+  {
+   "name": "patch-024",
+   "offset": "0x170620",
+   "expected": "78f041fe",
+   "replacement": "29f0d0f6"
+  },
+  {
+   "name": "patch-025",
+   "offset": "0x172f96",
+   "expected": "70b50024",
+   "replacement": "27f0d9b1"
+  },
+  {
+   "name": "patch-026",
+   "offset": "0x17702e",
+   "expected": "f9f7a2fa",
+   "replacement": "23f0c9f1"
+  },
+  {
+   "name": "patch-027",
+   "offset": "0x177ffc",
+   "expected": "71f053f9",
+   "replacement": "22f0e2f1"
+  },
+  {
+   "name": "patch-028",
+   "offset": "0x19cfa6",
+   "expected": "57a1384600f009f8",
+   "replacement": "fdf3e5b900bf00bf"
+  },
+  {
+   "name": "patch-029",
+   "offset": "0x1b6e10",
+   "expected": "f0b50646",
+   "replacement": "00207047"
+  },
+  {
+   "name": "patch-030",
+   "offset": "0x1d068e",
+   "expected": "1cb544f2",
+   "replacement": "01207047"
+  },
+  {
+   "name": "patch-031",
+   "offset": "0x1d06aa",
+   "expected": "1cb546f2",
+   "replacement": "01207047"
+  },
+  {
+   "name": "patch-032",
+   "offset": "0x1d06c6",
+   "expected": "1cb546f2",
+   "replacement": "01207047"
+  },
+  {
+   "name": "patch-033",
+   "offset": "0x1e6e6c",
+   "expected": "01f080fa",
+   "replacement": "b3f372ba"
+  },
+  {
+   "name": "patch-034",
+   "offset": "0x1e857a",
+   "expected": "0020faf7edff",
+   "replacement": "b1f3efbe00bf"
+  },
+  {
+   "name": "patch-035",
+   "offset": "0x1e92fa",
+   "expected": "7849bc3101eb800070477549d03101eb800070477349e43101eb800070477049f83101eb80007047",
+   "replacement": "00b5b1f362f800bd00bf00b5b1f35df800bd00bf00b5b1f358f800bd00bf00b5b1f353f800bd00bf"
+  },
+  {
+   "name": "patch-036",
+   "offset": "0x1e933e",
+   "expected": "694901eb80007047",
+   "replacement": "b1f31db800bf00bf"
+  },
+  {
+   "name": "patch-037",
+   "offset": "0x29fafc",
+   "expected": "2de9f041",
+   "replacement": "faf212bc"
+  },
+  {
+   "name": "patch-038",
+   "offset": "0x2d9e58",
+   "expected": "70b5002406460ef05efb",
+   "replacement": "dff800f0790f121200bf"
+  },
+  {
+   "name": "patch-039",
+   "offset": "0x2f239e",
+   "expected": "01467748",
+   "replacement": "a7f2adbf"
+  },
+  {
+   "name": "patch-040",
+   "offset": "0x3282a4",
+   "expected": "fc4c90f88e01022803d1",
+   "replacement": "dff800f0a506121200bf"
+  },
+  {
+   "name": "patch-041",
+   "offset": "0x32e5e4",
+   "expected": "70b5eab1",
+   "replacement": "6bf2d6be"
+  },
+  {
+   "name": "patch-042",
+   "offset": "0x32e692",
+   "expected": "10b5dab1",
+   "replacement": "6bf28bbe"
+  },
+  {
+   "name": "patch-043",
+   "offset": "0x32f65a",
+   "expected": "26700098",
+   "replacement": "6af2abbe"
+  },
+  {
+   "name": "patch-044",
+   "offset": "0x32f6d4",
+   "expected": "84f80002",
+   "replacement": "6af262be"
+  },
+  {
+   "name": "patch-045",
+   "offset": "0x335dcc",
+   "expected": "0b461146",
+   "replacement": "64f2f6ba"
+  },
+  {
+   "name": "patch-046",
+   "offset": "0x34c7e8",
+   "expected": "2de9f041",
+   "replacement": "4df2a8bd"
+  },
+  {
+   "name": "patch-047",
+   "offset": "0x366d20",
+   "expected": "e1643810",
+   "replacement": "73021212"
+  },
+  {
+   "name": "patch-048",
+   "offset": "0x368dca",
+   "expected": "fe4800eb461778898146",
+   "replacement": "dff804f000bf69071212"
+  },
+  {
+   "name": "patch-049",
+   "offset": "0x394f4e",
+   "expected": "2de9f043",
+   "replacement": "05f2f1b9"
+  },
+  {
+   "name": "patch-050",
+   "offset": "0x3f1418",
+   "expected": "2de9fc41",
+   "replacement": "a8f164bf"
+  },
+  {
+   "name": "patch-051",
+   "offset": "0x40e1bc",
+   "expected": "10b5002490f88e01022812d1",
+   "replacement": "dff800f06906121200bf00bf"
+  },
+  {
+   "name": "patch-052",
+   "offset": "0x47bd44",
+   "expected": "2de9f04f",
+   "replacement": "1ef1f2ba"
+  },
+  {
+   "name": "patch-053",
+   "offset": "0x485e66",
+   "expected": "f0b589b0",
+   "replacement": "14f159ba"
+  },
+  {
+   "name": "patch-054",
+   "offset": "0x485edc",
+   "expected": "2de9f041",
+   "replacement": "14f1f6b9"
+  },
+  {
+   "name": "patch-055",
+   "offset": "0x486064",
+   "expected": "2de9ff4f",
+   "replacement": "14f14eb9"
+  },
+  {
+   "name": "patch-056",
+   "offset": "0x48629c",
+   "expected": "2de9f04f",
+   "replacement": "14f11eb8"
+  },
+  {
+   "name": "patch-057",
+   "offset": "0x48641e",
+   "expected": "f0b589b0",
+   "replacement": "13f159bf"
+  },
+  {
+   "name": "patch-058",
+   "offset": "0x4865be",
+   "expected": "2de9f04f",
+   "replacement": "13f1a5be"
+  },
+  {
+   "name": "patch-059",
+   "offset": "0x48673c",
+   "expected": "2de9f04f",
+   "replacement": "13f1c2bd"
+  },
+  {
+   "name": "patch-060",
+   "offset": "0x487292",
+   "expected": "2de9f04f",
+   "replacement": "13f12bb8"
+  },
+  {
+   "name": "patch-061",
+   "offset": "0x487ac2",
+   "expected": "2de9f04f",
+   "replacement": "12f117bc"
+  },
+  {
+   "name": "patch-062",
+   "offset": "0x487f8e",
+   "expected": "2de9f04f",
+   "replacement": "12f1c1b9"
+  },
+  {
+   "name": "patch-063",
+   "offset": "0x492224",
+   "expected": "591f4b10",
+   "replacement": "49021212"
+  },
+  {
+   "name": "patch-064",
+   "offset": "0x54a5ee",
+   "expected": "d0f7a4fb",
+   "replacement": "4ff0a9fe"
+  },
+  {
+   "name": "patch-065",
+   "offset": "0x5840b4",
+   "expected": "2de9f05f92468346",
+   "replacement": "16f056b900bf00bf"
+  },
+  {
+   "name": "patch-066",
+   "offset": "0x59a2c4",
+   "expected": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "replacement": "dff800f0f9071212dff800f01d081212dff800f039081212dff800f055081212dff800f071081212dff800f08d081212dff800f0b1081212dff800f0d5081212dff800f0f5081212dff800f011091212dff800f02d091212dff800f049091212dff800f065091212dff800f081091212dff800f09d091212dff800f0b9091212dff800f0d5091212dff800f0ed091212dff800f0690a1212dff800f0c50a1212dff800f0150b1212dff800f0d10b1212dff800f0610c1212dff800f0d90c1212dff800f0fd0c1212dff800f0c10c1212dff800f04f0d1212dff800f0cd0d1212dff800f0170d1212dff800f0730d1212dff800f0970d1212dff800f0af0d1212dff800f0e50d1212dff800f0e50d1212"
+  },
+  {
+   "name": "patch-067",
+   "offset": "0x6fc858",
+   "expected": "00449508000e27",
+   "replacement": "c0ef0b0880adfc"
+  },
+  {
+   "name": "patch-068",
+   "offset": "0x6fc875",
+   "expected": "a24a0400879303",
+   "replacement": "e1f505c095a905"
+  },
+  {
+   "name": "patch-069",
+   "offset": "0x6fc890",
+   "expected": "00449508000e27",
+   "replacement": "c0ef0b0880adfc"
+  },
+  {
+   "name": "patch-070",
+   "offset": "0x6fc8ad",
+   "expected": "a24a0400879303",
+   "replacement": "e1f505c095a905"
+  },
+  {
+   "name": "patch-071",
+   "offset": "0x6fc8c8",
+   "expected": "00449508000e27",
+   "replacement": "c0ef0b0880adfc"
+  },
+  {
+   "name": "patch-072",
+   "offset": "0x6fc8e5",
+   "expected": "a24a0400879303",
+   "replacement": "e1f505c095a905"
+  },
+  {
+   "name": "patch-073",
+   "offset": "0x6fc900",
+   "expected": "007e5603006cdc02",
+   "replacement": "c0ef0b0880adfc07"
+  },
+  {
+   "name": "patch-074",
+   "offset": "0x6fc91d",
+   "expected": "3fab0100366e01",
+   "replacement": "b4c404c0687804"
+  },
+  {
+   "name": "patch-075",
+   "offset": "0x6fc938",
+   "expected": "007e5603006cdc02",
+   "replacement": "c0ef0b0880adfc07"
+  },
+  {
+   "name": "patch-076",
+   "offset": "0x6fc955",
+   "expected": "3fab0100366e01",
+   "replacement": "b4c404c0687804"
+  },
+  {
+   "name": "patch-077",
+   "offset": "0x6fc970",
+   "expected": "003fab0100366e01",
+   "replacement": "804a5d0540ff1005"
+  },
+  {
+   "name": "patch-078",
+   "offset": "0x6fc9a8",
+   "expected": "003fab0100366e01",
+   "replacement": "804a5d0540ff1005"
+  },
+  {
+   "name": "patch-079",
+   "offset": "0x6fc9e0",
+   "expected": "003fab0100366e01",
+   "replacement": "804a5d0540ff1005"
+  },
+  {
+   "name": "patch-080",
+   "offset": "0x16289d4",
+   "expected": "5802e0",
+   "replacement": "800210"
+  },
+  {
+   "name": "patch-081",
+   "offset": "0x16289e8",
+   "expected": "b004",
+   "replacement": "0005"
+  },
+  {
+   "name": "patch-082",
+   "offset": "0x16289fc",
+   "expected": "46053804",
+   "replacement": "80073803"
+  },
+  {
+   "name": "patch-083",
+   "offset": "0x1628a10",
+   "expected": "8c0a",
+   "replacement": "000f"
+  },
+  {
+   "name": "patch-084",
+   "offset": "0x165b7ac",
+   "expected": "5802e0",
+   "replacement": "800210"
+  },
+  {
+   "name": "patch-085",
+   "offset": "0x165b7c0",
+   "expected": "46053804",
+   "replacement": "80073803"
+  },
+  {
+   "name": "patch-086",
+   "offset": "0x165b7d4",
+   "expected": "960078",
+   "replacement": "a00044"
+  },
+  {
+   "name": "patch-087",
+   "offset": "0x165b7e8",
+   "expected": "d4017701",
+   "replacement": "3a02f400"
+  }
+ ],
+ "restore": {
+  "filename": "EG165050.BIN",
+  "size": 34610650,
+  "sha256": "70db6524052df0c86eeb421ee87f6220ca1ec0cc6743219a5f0459937b4fbaee",
+  "recipe": "stock MAIN (incl. its CRC) + appends[2:] + whole-file CRC16",
+  "camera_verified": true
+ },
+ "card": {
+  "module_size": 127984,
+  "module_sha256": "b78336370edb642396f332ad4b080af1545c588aeaecd9eb42ad37545a97a013",
+  "files": {
+   "LUT/1.WL3L": {
+    "size": 29500,
+    "sha256": "3b5c2479e1579c2caeee227d588cfabc94a85dfb2befb47c9a81dd68783327a0"
+   },
+   "LUT/2.WL3L": {
+    "size": 29500,
+    "sha256": "19b851464de7e3267e11977ad490f6e9472535c3276a4684f985948a7cc67d73"
+   },
+   "LUT/3.WL3L": {
+    "size": 29500,
+    "sha256": "9e5da46d1585ebda08164db8e5fc78b9d40217c3a1b5d53ecb0be438ec394910"
+   },
+   "LUT/4.WL3L": {
+    "size": 29500,
+    "sha256": "80797fbb23cbfde3f50b897309c3358beaca3588b1e128000018e44a0887b617"
+   },
+   "LUT/5.WL3L": {
+    "size": 29500,
+    "sha256": "7821e90f0c119ce5d35db41c519d5a6350e823718e6d58ed485041e65be24d19"
+   },
+   "LUT/6.WL3L": {
+    "size": 29500,
+    "sha256": "5385dce7cb08c1d8df44f306f9dd76bc180c74528f3324da142ca6b56f052ba7"
+   },
+   "LUT/7.WL3L": {
+    "size": 29500,
+    "sha256": "fe373a7f67841ced7ea0efd20313bdc061e84720c2faa09d2de5862d823b5f3c"
+   },
+   "LUT/8.WL3L": {
+    "size": 29500,
+    "sha256": "d7a29eef151a144ae8d513d542f0a725117ae32ff670a2c67a59ad0c284b185b"
+   },
+   "LUT/9.WL3L": {
+    "size": 29500,
+    "sha256": "eb85239f00f2554fde77e1e64f18b5dbbe084b1b9f8919ef92903ae0fa1ebe03"
+   },
+   "NIKON/CUSTOMPC/FC01.NP3": {
+    "size": 834,
+    "sha256": "c9ff97b66816f4a32c37beabdbf302944abd85b0c4b371a14a6f891da7a7f115"
+   },
+   "NIKON/CUSTOMPC/FC02.NP3": {
+    "size": 834,
+    "sha256": "039cfcdd979b7d780b0295b620869259339f0b8ecc7c4040c6ae65d3f4a70c1c"
+   },
+   "NIKON/CUSTOMPC/FC03.NP3": {
+    "size": 834,
+    "sha256": "41c15bbf7b65c481753492045e3a0bae3c089e19fc5ff0c33759f206fe05cf30"
+   },
+   "NIKON/CUSTOMPC/FC04.NP3": {
+    "size": 834,
+    "sha256": "66b663ab852213d522cd45482c8d3d4e1e24c2cb88465da7e08dc35e9953e10c"
+   },
+   "SHUTTER/1.WAV": {
+    "size": 132532,
+    "sha256": "69649ece764b1979108db1de924d5f98438ba88ee88c5f0b471c65f5e9045109"
+   },
+   "SHUTTER/2.WAV": {
+    "size": 128180,
+    "sha256": "388248ebbbdb84171a16c36d45c839dbc2be069e64c5f505684daeaa5ef277aa"
+   },
+   "SHUTTER/3.WAV": {
+    "size": 200664,
+    "sha256": "42cfe7ef7041e2d8e4c9ab69108d2c47f9493c480ba04b370cda140a540b1826"
+   },
+   "SHUTTER/4.WAV": {
+    "size": 107776,
+    "sha256": "3392eacb34a12e0313e4555c797721dfa47303378e5be6428edc92312a1763f7"
+   },
+   "SHUTTER/5.WAV": {
+    "size": 49944,
+    "sha256": "4cf1098a888608979329b006e3461912c56d4b11b63273e8c1ac9be1e98bdf39"
+   },
+   "SHUTTER/MENU.DAT": {
+    "size": 20,
+    "sha256": "fdc99f7e5cfeccb711a64ef4f29eb4ac61222ec651978583649011d19489b5e5"
+   },
+   "Z5APP.BIN": {
+    "size": 127984,
+    "sha256": "b78336370edb642396f332ad4b080af1545c588aeaecd9eb42ad37545a97a013"
+   }
+  }
+ },
+ "profile": "legacy-1.9.2",
+ "version": "v1.9.2",
+ "label": "历史线 1.9.2 / r55",
+ "features": [
+  "机内 3D LUT（9 预设，快速/标准）",
+  "机内柔光（白柔/黑柔）",
+  "胶片日期水印",
+  "FILM 胶片颗粒 + NP3 自动导入",
+  "自定义 DISP",
+  "连拍提速",
+  "还原原厂 MAIN"
+ ]
+}

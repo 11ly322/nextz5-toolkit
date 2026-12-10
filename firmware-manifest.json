@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "tool": "NextZ5 Toolkit",
+  "tool_version": "1.1.0",
+  "upstream_repo": "11ly322/nextz5-fw",
+  "protocol": {
+    "name": "z5-offline-file",
+    "version": 1,
+    "transport": "local-file",
+    "connects_to_camera": false,
+    "notes": "工具只生成/校验文件，不连接相机、不写卡；刷写由用户手动完成。"
+  },
+  "firmware_range": {
+    "camera": "Nikon Z 5",
+    "stock": "C 1.50",
+    "package": "Z_5_0150.bin"
+  },
+  "default_profile": "mainline-b113",
+  "profiles": [
+    {
+      "id": "mainline-b113",
+      "label": "主线 B113 / v3.0.0",
+      "description": "当前主线：B113 固件 + p3k 统一模块",
+      "data_pack": "data/mainline",
+      "firmware": {
+        "filename": "EG165099.BIN",
+        "version": "B113 / B108",
+        "internal_version": "01.50.01",
+        "size": 34614926,
+        "sha256": "2427efaaca7ed4f6d98d08f5757d2b9b52ba6de731bd8383498aae4f3073814f",
+        "camera_verified": true
+      },
+      "card": {
+        "module": "Z5APP.BIN",
+        "size": 156296,
+        "sha256": "8ce36dc9308aa23e420b20a0d2cf01ed4144fefa333f33243626cef7e4e65c4e"
+      },
+      "restore": {
+        "filename": "EG165050.BIN",
+        "size": 34614926,
+        "sha256": "c94b7b754e8da83271f81d6b019ed3a014a3375fd13f3bc61b8a07e76db83b11",
+        "camera_verified": false
+      },
+      "capabilities": {
+        "build_firmware": true,
+        "generate_card": true,
+        "restore_stock": true,
+        "flash_device": false,
+        "read_device_info": false,
+        "ota": false,
+        "debug": false
+      },
+      "features": [
+        "3D LUT 成片 + 实时取景预览",
+        "机内柔焦（白柔/黑柔）",
+        "人像美颜磨皮",
+        "照片 i 菜单第 2 页",
+        "宽区域 AF 主体识别",
+        "内置常用汉字字库",
+        "黄金比例 + 对角线辅助构图",
+        "NP3 胶片配方（原厂从卡载入）",
+        "视频码率提升（B85）",
+        "连拍提速",
+        "自定义 DISP",
+        "还原原厂 MAIN"
+      ],
+      "upstream_tag": "v3.0.0"
+    },
+    {
+      "id": "legacy-1.9.2",
+      "label": "历史线 1.9.2 / r55",
+      "description": "保留历史线：1.99 固件 + r55 模块",
+      "data_pack": "data/legacy",
+      "firmware": {
+        "filename": "EG165099.BIN",
+        "version": "1.99",
+        "internal_version": null,
+        "size": 34610650,
+        "sha256": "761620014ac661c477abdc83f5324446af576ba1cd366b8c285942085bc1c505",
+        "camera_verified": true
+      },
+      "card": {
+        "module": "Z5APP.BIN",
+        "size": 127984,
+        "sha256": "b78336370edb642396f332ad4b080af1545c588aeaecd9eb42ad37545a97a013"
+      },
+      "restore": {
+        "filename": "EG165050.BIN",
+        "size": 34610650,
+        "sha256": "70db6524052df0c86eeb421ee87f6220ca1ec0cc6743219a5f0459937b4fbaee",
+        "camera_verified": true
+      },
+      "capabilities": {
+        "build_firmware": true,
+        "generate_card": true,
+        "restore_stock": true,
+        "flash_device": false,
+        "read_device_info": false,
+        "ota": false,
+        "debug": false
+      },
+      "features": [
+        "机内 3D LUT（9 预设，快速/标准）",
+        "机内柔光（白柔/黑柔）",
+        "胶片日期水印",
+        "FILM 胶片颗粒 + NP3 自动导入",
+        "自定义 DISP",
+        "连拍提速",
+        "还原原厂 MAIN"
+      ],
+      "upstream_tag": "v1.9.2"
+    }
+  ]
+}

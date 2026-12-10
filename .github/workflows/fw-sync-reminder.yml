@@ -1,0 +1,49 @@
+name: nextz5-fw sync reminder
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Latest nextz5-fw release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          tag=$(gh release view -R 11ly322/nextz5-fw --json tagName -q .tagName)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "upstream latest: $tag"
+
+      - name: Compare with toolkit manifest
+        id: compare
+        run: |
+          set +e
+          python tools/fw_sync_check.py --latest "${{ steps.latest.outputs.tag }}" --json
+          echo "stale=$?" >> "$GITHUB_OUTPUT"
+
+      - name: Open sync issue (once per upstream tag)
+        if: steps.compare.outputs.stale != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          tag="${{ steps.latest.outputs.tag }}"
+          title="sync: nextz5-fw $tag"
+          existing=$(gh issue list --state open --search "in:title $title" --json number -q '.[0].number')
+          if [ -n "$existing" ]; then
+            echo "issue already open: #$existing"
+            exit 0
+          fi
+          body=$(printf '上游 nextz5-fw 发布了新版本 `%s`。\n\n请检查 `firmware-manifest.json`、`data/` 与 `SYNC_STATUS.md`，完成对齐后关闭本 Issue。\n\n- 上游：https://github.com/11ly322/nextz5-fw/releases/tag/%s\n- 同步检查：`python tools/fw_sync_check.py --latest %s`\n' "$tag" "$tag" "$tag")
+          gh issue create --title "$title" --body "$body"

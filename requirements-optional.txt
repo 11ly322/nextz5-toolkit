@@ -1,0 +1,2 @@
+# Optional native desktop extras. The core tool is standard-library only.
+tkinterdnd2>=0.4    # native Tk drag-and-drop; without it the GUI still works with the file picker

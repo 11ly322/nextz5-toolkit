@@ -1,137 +1,87 @@
 # 技术说明
 
-本文说明 NextZ5 Toolkit 内部做了什么，便于审计和复现。所有数字都来自 `data/patches.json`，并与作者实机验证过的文件逐字节一致。
+本文说明 NextZ5 Toolkit v1.1.0 的两套配置、补丁数据和构建流程。所有数字都在 `firmware-manifest.json` 与 `data/<profile>/patches.json` 中固定。
 
 ## 1. 输入：官方整包
 
-官网文件 `Z_5_0150.bin`（Z 5 C 1.50）结构：
+官网 `Z_5_0150.bin`（Z 5 C 1.50，36,011,790 B）：
 
-| 偏移 | 长度 | 内容 |
-| --- | --- | --- |
-| `0x00` | 0x20 | 头部：SHA-1 摘要 + 12 字节未知字段 |
-| `0x20` | 余下 | 加密 body |
-
-body 明文布局：
-
-| body 偏移 | 内容 |
+| 偏移 | 内容 |
 | --- | --- |
-| `0x00` | 32 个 ASCII 空格 |
-| `0x20` | 模块数 N、目录长度 |
-| `0x30` | N × 32 字节目录项 |
-| … | 模块数据 |
-| 末尾 | 包 CRC16 + 14 个 0 |
+| `0x00` | 头部：SHA-1 摘要 + 12 B 未知字段 |
+| `0x20` | XOR 加密 body |
 
-Z 5 1.50 有 4 个模块；MAIN 名为 `eg1650_015001.bi`，长度 34,603,578 B（含自身 2 B CRC）。
+body 明文：32 B 空格 + 模块数/目录 + 4 个模块 + 包 CRC + 14 B 零。MAIN 名为 `eg1650_015001.bi`，34,603,578 B（含自身 CRC）。
 
-## 2. XOR 掩码
+XOR 掩码：`plain[i] = cipher[i] ^ T1[i&0xFF] ^ T2[(i>>8)&0xFF] ^ T3[(i>>16)&0xFF]`，周期 16 MiB，见 `data/masks.json`。
 
-body 从局部索引 `0x20` 起被 16 MiB 周期的 XOR 掩码覆盖：
+## 2. 配置
 
-```text
-plain[i] = cipher[i] ^ T1[i & 0xFF] ^ T2[(i >> 8) & 0xFF] ^ T3[(i >> 16) & 0xFF]
-```
+`firmware-manifest.json` 声明：
 
-`T1/T2/T3` 各 256 B，见 `data/masks.json`。同一套表对 Z 5 / Z 6 / Z 7II / Z 50 / Z 6II / Z 8 均成立，是全局常量，不是一机一密。
+- 协议 `z5-offline-file` v1：只处理本地文件，不连接相机；
+- 能力：`build_firmware` / `generate_card` / `restore_stock` 为 true，`flash_device` / `read_device_info` / `ota` / `debug` 为 false；
+- 两套配置：`mainline-b113`（默认）、`legacy-1.9.2`。
 
-## 3. 裸模块文件
+每套配置的数据包有独立的 `patches.json`、`appends.bin`、卡文件和可选 `hans_glyphs.json.gz`。
 
-相机原生支持从 SD 卡安装单个模块 `EG1650??.BIN`，这条路径只校验模块 CRC，不校验外层容器摘要。
+## 3. 主线 B113（default）
 
-### 3.1 1.99 固件（34,610,650 B）
-
-```text
-偏移 0        34,603,576 B   原厂 MAIN 载荷 + 87 处补丁
-偏移 34,603,576   7,072 B    工程追加代码（loader / gates / hooks）
-偏移 34,610,648       2 B    CRC-16/CCITT（poly 0x1021，init 0，XMODEM 变体；大端，覆盖前面全部字节）
-```
-
-- 补丁数据共 87 段 / 780 B，每段都保存“原厂字节 + 替换字节”，应用前逐字节核对；
-- 追加代码 7,072 B，`data/appends.bin`，SHA-256 `bbd06d5a3f01b1f8ca5ae508ef96ff03f6a0b70c3e595a8923f0d05c2200aed0`；
-- 固件内 `Ver.` 字段位于 MAIN 偏移 `0x20`，固定 12 字节，值为 `Ver.01.99.00`；
-- 输出 SHA-256：`761620014ac661c477abdc83f5324446af576ba1cd366b8c285942085bc1c505`。
+输出：`EG165099.BIN`，34,614,926 B，SHA-256 `2427efaa…`。
 
 构建顺序：
 
-1. 取原厂 MAIN（34,603,578 B），去掉末尾 2 B CRC 得到载荷；
-2. 按偏移升序应用 87 处等长补丁；
-3. 追加 7,072 B 工程代码；
-4. 计算 CRC16 并追加；
-5. 与固定哈希比对，不一致就停止，不写文件。
+1. 取原厂 MAIN，去掉 2 B CRC 得 34,603,576 B 载荷；
+2. **字体重排**：用 `hans_glyphs.json.gz`（Noto Sans SC）重排 stock hif 字体区；这是主线 B113 与旧 1.99 的最大差异；
+3. 应用 105 处等长编辑，每处先核对原字节；
+4. 追加 11,348 B 的 `b108_trampolines` 代码，4 B 对齐；
+5. 计算 CRC16（poly 0x1021，init 0，大端）。
 
-### 3.2 回原厂文件（34,610,650 B）
+卡模块：p3k，156,296 B，SHA-256 `8ce36dc9…`；卡文件 10 个 `.WL3`、4 个 NP3、MENU.DAT、5 个 WAV。
 
-```text
-偏移 0        34,603,578 B   原厂 1.50 MAIN（自带 CRC）
-偏移 34,603,578   7,070 B    工程追加代码的第 3..7072 字节
-偏移 34,610,648       2 B    整文件 CRC16
-```
+回原厂：原厂 MAIN + 追加代码第 3..末尾 + CRC，34,614,926 B；哈希 `c94b7b75…` 为本地候选，未实机固定。
 
-- 原厂 MAIN 未改一字节；
-- 后缀来自上面的同一段工程代码，去掉前 2 字节；
-- 输出 SHA-256：`70db6524052df0c86eeb421ee87f6220ca1ec0cc6743219a5f0459937b4fbaee`；
-- 2026-12-02 实机验证：从 1.99 刷入后版本页 `C 1.50`，只重写 MAIN。
+## 4. 历史线 1.9.2
 
-## 4. 为什么不能重新封装整包
+输出：`EG165099.BIN`，34,610,650 B，SHA-256 `76162001…`；卡模块 r55 127,984 B `b7833637…`。
 
-整包头 20 字节是 `SHA1(body[0x20:] || K8)`。`K8` 由相机 ROM 里的 8 字节种子和固件内两张表推导，种子不在固件镜像里，静态无法获得。因此：
+构建：原厂 MAIN 载荷 + 87 处编辑 + 7,072 B 追加 + CRC。回原厂文件 `EG165050.BIN` 已实机验证，SHA-256 `70db6524…`。
 
-- 修改 body 后无法重算合法头部；
-- 保持原头只适用于 body 不变的往返测试；
-- 真正可刷的路径是裸模块。
+## 5. 为什么不能重新封装整包
 
-## 5. 卡上模块
+整包头 20 字节是 `SHA1(body[0x20:] || K8)`；`K8` 由相机 ROM 种子和固件表推导，静态拿不到。修改 body 后无法重算合法头部，所以只能走**裸模块** `EG1650??.BIN` 通道；相机对裸模块只校验模块 CRC。
 
-| 项 | 值 |
-| --- | --- |
-| 文件 | `Z5APP.BIN` |
-| 大小 | 127,984 B |
-| SHA-256 | `b78336370edb642396f332ad4b080af1545c588aeaecd9eb42ad37545a97a013` |
-| 版本 | r55（1.9.2） |
-| 设置 | `A:\SHUTTER\MENU.DAT`（20 B） |
-| 日志 | `A:\Z5LOG\DIAG01..20.BIN`（每份 0x40000 B 占位） |
-| LUT | `A:\LUT\1..9.WL3L`（可选） |
-| 胶片 | `A:\NIKON\CUSTOMPC\FC01..04.NP3`（可选） |
-| 柔光 | `A:\LUT\SOFT.CFG`（机内菜单写，默认无） |
+## 6. 卡模块与卡文件
 
-卡模块由 z5mod SDK 构建，加载器会释放原始模块映像；常驻代码、字符串和状态都在保留段或堆里。设置文件只覆盖已有文件，所以 `MENU.DAT` 和 20 个日志文件必须事先放好。
+| 配置 | 模块 | 设置 | LUT | NP3 |
+| --- | --- | --- | --- | --- |
+| 主线 | p3k 156,296 B | `SHUTTER\MENU.DAT` 20 B | `LUT\1..10.WL3` | `NIKON\CUSTOMPC\FC01..04.NP3` |
+| 历史线 | r55 127,984 B | `SHUTTER\MENU.DAT` 20 B | `LUT\1..9.WL3L` | 同上 |
 
-## 6. 数据来源与核对
+`Z5LOG\DIAG01..20.BIN` 由工具生成占位文件。相机自建文件留不住，所以必须事先放好。
 
-| 文件 | 来源 | 核对 |
-| --- | --- | --- |
-| `data/patches.json` | 由原厂 1.50 与实机 1.99 的差异生成 | 87 段、780 B、输出哈希固定 |
-| `data/appends.bin` | 1.99 固件的追加代码 | 7,072 B、SHA-256 固定 |
-| `data/masks.json` | 公开的 Z 5 XOR 表 | 三张表各 256 B |
-| `data/card/Z5APP.BIN` | 1.9.2 发布模块 r55 | 127,984 B、SHA-256 固定 |
-| 卡文件 | 1.9.2 发布资源 | 每个文件的哈希写在 `patches.json` |
-| 快门音效 | 上游默认测试音效 | 维护者声明为无版权限制 |
+## 7. 校验链
 
-程序启动时不会联网；每次构建都会重新核对输入原厂包、原厂 MAIN、补丁原字节、追加代码、卡文件和最终输出哈希。任何一项不符都会停止，不会写出半成品。
+1. 原厂包大小 + SHA-256；
+2. MAIN 大小 + SHA-256 + CRC；
+3. 字体重排前检查 stock 字体区 SHA-256；
+4. 每处编辑的 expected 字节；
+5. 追加代码大小 + SHA-256 + 对齐；
+6. 最终固件大小 + SHA-256；
+7. 回原厂文件大小 +（可选）SHA-256；
+8. 每个卡文件大小 + SHA-256。
 
-## 7. 验证命令
+任何一步不符都会停止，不写半成品。
 
-```powershell
-# 只检查内置数据
-python -m z5toolkit selftest
+## 8. 工具边界
 
-# 用官方文件做完整试建（不写文件）
-python -m z5toolkit verify --source Z_5_0150.bin
+- 不联网、不连相机、不写存储卡、不监听端口；
+- 不包含尼康固件、解码镜像、密钥或相机 dump；
+- 不提供 SAPP 二进制；只给流程链接；
+- 生成后的固件含尼康代码，不要公开分发。
 
-# 实际生成到临时目录
-python -m z5toolkit build --source Z_5_0150.bin --out D:\tmp\out
-```
+## 9. 参考
 
-预期输出：
-
-```text
-EG165099.BIN  761620014ac661c477abdc83f5324446af576ba1cd366b8c285942085bc1c505
-EG165050.BIN  70db6524052df0c86eeb421ee87f6220ca1ec0cc6743219a5f0459937b4fbaee
-```
-
-## 8. 参考
-
-- 固件容器与 KDF：NextZ5 研究仓库 `11ly322/nextz5-fw` 的 `docs/format.md`、`docs/digest.md`
-- 卡模块与补丁框架：`WonderLantern/wonder-lantern-z5`（MIT）
-- 模块加载器 / SDK：`youyli03/z5mod`（MIT）
-- SAPP 救援：`WonderLantern/z5-sapp-rescue`
-- 回原厂实测：`11ly322/nextz5-fw` 的 `docs/restore-stock.md`
+- `11ly322/nextz5-fw`：主线 B113、p3k、LUT/NP3、回原厂实测；
+- `WonderLantern/wonder-lantern-z5`：B113 源码、字体重排（MIT）；
+- `youyli03/z5mod`：卡模块加载器/SDK（MIT）。
