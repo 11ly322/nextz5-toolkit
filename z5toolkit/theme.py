@@ -26,6 +26,8 @@ COLORS = {
     'chip': '#EEF2F7',
     'chip_hover': '#E2E8F0',
     'log': '#FBFCFE',
+    'notice_bg': '#FFF8E1',
+    'risk': '#B7791F',
 }
 
 SPACE = {4: 4, 8: 8, 12: 12, 16: 16, 24: 24}
@@ -100,6 +102,11 @@ def _configure(s):
     s.configure('CardInner.TFrame', background=c['card'], borderwidth=0)
     s.configure('Top.TFrame', background=c['card'], borderwidth=0)
     s.configure('Log.TFrame', background=c['card'], borderwidth=0)
+    s.configure('Notice.TFrame', background=c['notice_bg'], borderwidth=0, relief='flat')
+    s.configure('Risk.TLabel', background=c['notice_bg'], foreground=c['risk'],
+                font=FONTS['body_bold'], borderwidth=0)
+    s.configure('Notice.TLabel', background=c['notice_bg'], foreground=c['muted'],
+                font=FONTS['small'], borderwidth=0)
 
     s.configure('TLabel', background=c['bg'], foreground=c['text'],
                 font=FONTS['body'], borderwidth=0, padding=0)

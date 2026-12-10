@@ -20,16 +20,11 @@ try:
 except ImportError:
     winsound = None
 
-try:
-    from tkinterdnd2 import DND_FILES, TkinterDnD
-    _DND = True
-except Exception:  # noqa: BLE001
-    DND_FILES = None
-    TkinterDnD = None
-    _DND = False
-
 APP_TITLE = 'NextZ5 Toolkit'
-RISK = '写入固件有风险。只在自备 Z 5 上操作，并先阅读风险说明。'
+RISK = '写入固件或使用生成文件可能造成设备故障。'
+COPYRIGHT = ('本工具代码以 MIT 许可发布。默认 LUT 来自 nextz5-fw 发布（MIT），'
+             '默认快门音效由上游维护者提供并声明为无版权限制；尼康固件与商标归尼康所有，'
+             '本工具不包含或再分发固件。详见 NOTICE.md 与 licenses/。')
 
 
 class EventLog(ttk.Frame):
@@ -153,14 +148,20 @@ class App:
 
     # ---------------- layout ----------------
     def _build(self):
-        self.root.grid_rowconfigure(1, weight=1)
+        self.root.grid_rowconfigure(2, weight=1)
         self.root.grid_columnconfigure(0, weight=1)
+        self.banner = ttk.Frame(self.root, style='Notice.TFrame', padding=(16, 8))
+        self.banner.grid(row=0, column=0, sticky='ew')
+        ttk.Label(self.banner, text='风险提示：' + RISK + '请确认相机电量充足，并备份照片、存储卡和现有 Z5APP.BIN。',
+                  style='Risk.TLabel', wraplength=1000, justify='left').pack(fill='x')
+        ttk.Label(self.banner, text='版权声明：' + COPYRIGHT,
+                  style='Notice.TLabel', wraplength=1000, justify='left').pack(fill='x', pady=(4, 0))
         self.top = ttk.Frame(self.root, style='Top.TFrame', height=theme.TOP_H)
-        self.top.grid(row=0, column=0, sticky='ew')
+        self.top.grid(row=1, column=0, sticky='ew')
         self.top.grid_propagate(False)
         self._build_top()
         self.nb = ttk.Notebook(self.root)
-        self.nb.grid(row=1, column=0, sticky='nsew', padx=16, pady=(8, 0))
+        self.nb.grid(row=2, column=0, sticky='nsew', padx=16, pady=(8, 0))
         self.tab_generate = ttk.Frame(self.nb, style='Page.TFrame', padding=8)
         self.tab_resources = ttk.Frame(self.nb, style='Page.TFrame', padding=16)
         self.nb.add(self.tab_generate, text='生成卡模块')
@@ -168,7 +169,7 @@ class App:
         self._build_generate()
         self._build_resources()
         self.bottom = ttk.Frame(self.root, style='Log.TFrame', height=theme.LOG_H)
-        self.bottom.grid(row=2, column=0, sticky='ew', padx=16, pady=(8, 12))
+        self.bottom.grid(row=3, column=0, sticky='ew', padx=16, pady=(8, 12))
         self.bottom.grid_propagate(False)
         self.logview = EventLog(self.bottom)
         self.logview.pack(fill='both', expand=True)
@@ -270,29 +271,32 @@ class App:
 
     # ---------------- resources tab ----------------
     def _build_resources(self):
-        ttk.Label(self.tab_resources, text='槽位使用内置文件时保持“默认”。替换只影响生成输出。',
+        ttk.Label(self.tab_resources,
+                  text='左侧为系统内置资源文件，右侧为已导入的自定义文件。未应用替换时使用内置文件。',
                   style='CardMuted.TLabel').pack(fill='x', pady=(0, 12))
         body = ttk.Frame(self.tab_resources, style='Page.TFrame')
         body.pack(fill='both', expand=True)
         body.columnconfigure(0, weight=1)
         body.columnconfigure(1, weight=1)
         body.rowconfigure(1, weight=1)
-        ttk.Label(body, text='目标槽位', style='Heading.TLabel').grid(
+        ttk.Label(body, text='系统内置资源文件', style='Heading.TLabel').grid(
             row=0, column=0, sticky='w', pady=(0, 4))
-        ttk.Label(body, text='本地文件', style='Heading.TLabel').grid(
+        ttk.Label(body, text='已导入的自定义文件', style='Heading.TLabel').grid(
             row=0, column=1, sticky='w', padx=(12, 0), pady=(0, 4))
-        self.slot_tree = ttk.Treeview(body, columns=('slot', 'current'), show='headings',
-                                      selectmode='browse', height=10)
-        self.slot_tree.heading('slot', text='槽位')
-        self.slot_tree.heading('current', text='当前')
-        self.slot_tree.column('slot', width=150, anchor='w')
-        self.slot_tree.column('current', width=260, anchor='w')
+        self.slot_tree = ttk.Treeview(body, columns=('kind', 'target', 'current'),
+                                      show='headings', selectmode='browse', height=10)
+        self.slot_tree.heading('kind', text='资源类型')
+        self.slot_tree.heading('target', text='目标文件')
+        self.slot_tree.heading('current', text='当前映射')
+        self.slot_tree.column('kind', width=100, anchor='w')
+        self.slot_tree.column('target', width=170, anchor='w')
+        self.slot_tree.column('current', width=180, anchor='w')
         self.slot_tree.grid(row=1, column=0, sticky='nsew')
         self.file_tree = ttk.Treeview(body, columns=('kind', 'name', 'file'), show='headings',
                                       selectmode='browse', height=10)
         self.file_tree.heading('kind', text='类型')
         self.file_tree.heading('name', text='名称')
-        self.file_tree.heading('file', text='文件')
+        self.file_tree.heading('file', text='文件名')
         self.file_tree.column('kind', width=60, anchor='w')
         self.file_tree.column('name', width=220, anchor='w')
         self.file_tree.column('file', width=200, anchor='w')
@@ -326,7 +330,7 @@ class App:
             item = self.loadout.equipped(kind, key, self.profile_id)
             label = ('LUT ' if kind == 'lut' else '声音 ') + key
             self.slot_tree.insert('', 'end', iid=target,
-                                  values=(label, item.name if item else '默认'))
+                                  values=(label, target, item.name if item else '默认'))
             self.slot_rows[target] = (kind, key)
         for item in self.loadout.inventory:
             self.file_tree.insert('', 'end', iid=item.id,
@@ -337,14 +341,18 @@ class App:
     def _selected_slot(self):
         sel = self.slot_tree.selection()
         if not sel:
-            messagebox.showinfo('应用替换', '先选择一个目标槽位。', parent=self.root)
+            messagebox.showinfo('应用替换',
+                                '替换未执行。未选择目标文件。请先在左侧选择目标文件。',
+                                parent=self.root)
             return None
         return self.slot_rows.get(sel[0])
 
     def _selected_file(self):
         sel = self.file_tree.selection()
         if not sel:
-            messagebox.showinfo('应用替换', '先选择一个本地文件。', parent=self.root)
+            messagebox.showinfo('应用替换',
+                                '替换未执行。未选择自定义文件。请先在右侧选择文件。',
+                                parent=self.root)
             return None
         return next((i for i in self.loadout.inventory if i.id == sel[0]), None)
 
@@ -378,7 +386,7 @@ class App:
             return
         kind, key = slot
         if item.kind != kind:
-            messagebox.showerror('替换未完成', '本地文件类型与槽位类型不一致。请选择同类型文件。',
+            messagebox.showerror('替换未完成', '替换未执行。所选文件类型与目标文件类型不一致。请选择同类型文件。',
                                  parent=self.root)
             return
         try:
@@ -389,7 +397,7 @@ class App:
             self.log('ERR', '替换未完成：%s' % e)
             return
         self.refresh_resources()
-        self.log('OK', '槽位 %s %s 已替换为 %s' % (
+        self.log('OK', '目标文件 %s %s 已替换为 %s' % (
             'LUT' if kind == 'lut' else '声音', key, item.name))
         if kind == 'sound':
             self.log('INFO', '相机 扩展功能 → 快门声音 → 类型选 %s' % key)
@@ -407,7 +415,7 @@ class App:
             messagebox.showinfo('恢复默认', str(e), parent=self.root)
             return
         self.refresh_resources()
-        self.log('INFO', '槽位 %s %s 已恢复默认' % (
+        self.log('INFO', '目标文件 %s %s 已恢复默认' % (
             'LUT' if kind == 'lut' else '声音', key))
 
     def _preview_asset(self):
@@ -417,7 +425,7 @@ class App:
         if not item:
             return
         if item.kind != 'sound':
-            messagebox.showinfo('试听', '只有声音文件可以试听。', parent=self.root)
+            messagebox.showinfo('试听', '试听未执行。所选文件不是声音文件。请选择 WAV 文件。', parent=self.root)
             return
         if winsound is None:
             messagebox.showerror('试听未完成', '当前系统不支持 winsound。', parent=self.root)
@@ -780,44 +788,10 @@ class TaskRunner:
         self.root.after(80, self._poll)
 
 
-def _make_root():
-    if _DND:
-        class Root(tk.Tk, TkinterDnD.DnDWrapper):
-            def __init__(self):
-                tk.Tk.__init__(self)
-                self.TkdndVersion = TkinterDnD.require(self)
-        return Root()
-    return tk.Tk()
-
-
 def run_gui():
     dpi = theme.enable_dpi_awareness()
-    root = _make_root()
+    root = tk.Tk()
     theme.init(root, dpi)
-    app = App(root)
-    if _DND:
-        for widget in (app.source_entry, getattr(app.source_entry, '_entry', None)):
-            if widget is not None:
-                try:
-                    widget.drop_target_register(DND_FILES)
-                    widget.dnd_bind('<<Drop>>', app._on_drop)
-                except Exception:
-                    pass
+    App(root)
     root.mainloop()
     return 0
-
-
-def _on_drop(self, event):
-    try:
-        paths = self.root.tk.splitlist(event.data)
-    except tk.TclError:
-        paths = [event.data]
-    for path in paths:
-        if str(path).lower().endswith('.bin'):
-            self.source_var.set(str(path))
-            self.log('INFO', '已导入原厂固件：%s' % path)
-            return
-    self.log('WARN', '导入的文件不是 .bin 固件。')
-
-
-App._on_drop = _on_drop

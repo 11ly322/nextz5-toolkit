@@ -1,6 +1,6 @@
 # 技术说明
 
-本文说明 NextZ5 Toolkit v1.4.0 的两套配置、补丁数据和构建流程。所有数字都在 `firmware-manifest.json` 与 `data/<profile>/patches.json` 中固定。
+本文说明 NextZ5 Toolkit v1.4.1 的两套配置、补丁数据和构建流程。所有数字都在 `firmware-manifest.json` 与 `data/<profile>/patches.json` 中固定。
 
 ## 1. 输入：官方整包
 
@@ -86,12 +86,12 @@ XOR 掩码：`plain[i] = cipher[i] ^ T1[i&0xFF] ^ T2[(i>>8)&0xFF] ^ T3[(i>>16)&0
 - v2 结构按配置保存“目标相对路径 -> 本地文件”，主线 `.WL3` 与历史线 `.WL3L` 分开；
 - 主线 LUT 槽 1..10、历史线 1..9；声音槽 1..5，对应相机类型 1..5；
 - `.WL3` / `.WL3L` 原生导入；`.cube` 纯 3D 表转 17³，再按配置包装；
-- `core.write_card(..., loadout=...)` 只替换目标槽位文件，不改 `Z5APP.BIN` / `MENU.DAT` / 固件协议；
-- 未替换的槽位继续使用内置资源并做原哈希校验。
+- `core.write_card(..., loadout=...)` 只替换目标文件文件，不改 `Z5APP.BIN` / `MENU.DAT` / 固件协议；
+- 未替换的目标文件继续使用内置资源并做原哈希校验。
 
 ## 10. 界面与依赖
 
-- 原生 `tkinter/ttk`，无第三方 UI 库；可选 `tkinterdnd2` 作为拖放例外；
+- 原生 `tkinter/ttk`，无第三方 UI 库；不包含拖放依赖；
 - `theme.py` 集中颜色、字体、间距、DPI 和 `ttk.Style`，只使用 `clam`；
 - 主流程只有一个强调色主按钮，次级操作放在折叠区；
 - 事件流格式为 `[HH:MM:SS] INFO/OK/WARN/ERR  内容`；

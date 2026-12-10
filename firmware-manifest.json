@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "tool": "NextZ5 Toolkit",
-  "tool_version": "1.4.0",
+  "tool_version": "1.4.1",
   "upstream_repo": "11ly322/nextz5-fw",
   "protocol": {
     "name": "z5-offline-file",

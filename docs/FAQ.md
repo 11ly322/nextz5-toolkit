@@ -27,7 +27,7 @@
 ## 5. 需要 Python 吗？
 
 - 下载 exe：不需要。
-- 源码运行：Python 3.10+；拖放需要可选 `tkinterdnd2`，不装也能用文件选择。
+- 源码运行：Python 3.10+；界面使用标准库 tkinter/ttk。
 
 ## 6. 支持哪些相机/固件？
 
@@ -43,17 +43,11 @@
 
 ## 9. 界面为什么没有网页/浏览器？
 
-硬约束：不使用 HTML 本地服务。界面是原生 Tkinter/ttk，两个 Tab、`Ctrl+K` 命令面板、可选拖放；所有处理在 Python 进程内完成。
+硬约束：不使用 HTML 本地服务。界面是原生 Tkinter/ttk，两个 Tab、`Ctrl+K` 命令面板；所有处理在 Python 进程内完成。
 
-## 10. 拖放不可用？
+## 10. 如何导入文件？
 
-安装可选依赖：
-
-```powershell
-python -m pip install -r requirements-optional.txt
-```
-
-或直接用“选择”按钮；exe 构建时如果装了 `tkinterdnd2` 会一起打包。
+点击“导入文件”按钮，选择 LUT 或 WAV 文件。文件会复制到应用数据目录，列表显示文件名。
 
 ## 11. 设备连接/电量/存储/OTA 呢？
 

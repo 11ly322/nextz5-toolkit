@@ -160,7 +160,7 @@ class Loadout:
                     id=str(raw['id']), kind=str(raw['kind']), name=str(raw['name']),
                     file=str(raw['file']), added_at=str(raw.get('added_at') or ''))
             except (KeyError, TypeError):
-                raise LoadoutError('loadout.json 有背包项缺字段')
+                raise LoadoutError('loadout.json 有本地文件项缺字段')
             if item.id in seen:
                 raise LoadoutError('本地文件 id 重复：%s' % item.id)
             if item.kind not in ('lut', 'sound'):
@@ -215,7 +215,7 @@ class Loadout:
         old_lut = data.get('lut_slots') or {}
         old_sound = data.get('sound_slots') or {}
         if not isinstance(old_lut, dict) or not isinstance(old_sound, dict):
-            raise LoadoutError('loadout.json v1 槽位格式不对')
+            raise LoadoutError('loadout.json v1 目标文件格式不对')
         for key, value in old_lut.items():
             item_id = str(value.get('id')) if isinstance(value, dict) else None
             item = self._item(item_id) if item_id else None
@@ -313,11 +313,11 @@ class Loadout:
     def _validate_target(self, kind, slot_key, profile_id):
         if kind == 'lut':
             if str(slot_key) not in self.lut_slot_keys(profile_id):
-                raise LoadoutError('当前配置没有 LUT 槽位 %s' % slot_key)
+                raise LoadoutError('当前配置没有 LUT 目标文件 %s' % slot_key)
             return self.slot_target('lut', slot_key, profile_id)
         if kind == 'sound':
             if str(slot_key) not in self.sound_slot_keys(profile_id):
-                raise LoadoutError('当前配置没有声音槽位 %s' % slot_key)
+                raise LoadoutError('当前配置没有声音目标文件 %s' % slot_key)
             return self.slot_target('sound', slot_key, profile_id)
         raise LoadoutError('未知资源类型：%s' % kind)
 
@@ -325,12 +325,12 @@ class Loadout:
         target = self._validate_target(kind, slot_key, profile_id)
         item = self._item(item_id)
         if item.kind != kind:
-            raise LoadoutError('本地文件类型与槽位不匹配：%s' % item.name)
+            raise LoadoutError('本地文件类型与目标文件不匹配：%s' % item.name)
         if kind == 'lut':
             ext = Path(item.file).suffix.lower()
             want = '.wl3' if profile_id == 'mainline-b113' else '.wl3l'
             if ext not in ('.cube', want):
-                raise LoadoutError('该 LUT 是 %s，不能替换 %s 槽位' % (ext, target))
+                raise LoadoutError('该 LUT 是 %s，不能替换 %s 目标文件' % (ext, target))
         self._target_map(profile_id)[target] = item.id
         self._save()
         self._sync_compat()
@@ -338,7 +338,7 @@ class Loadout:
     def unequip(self, kind, slot_key, profile_id='mainline-b113'):
         target = self._validate_target(kind, slot_key, profile_id)
         if self._target_map(profile_id).pop(target, None) is None:
-            raise LoadoutError('槽位 %s 没有自定义文件' % target)
+            raise LoadoutError('目标文件 %s 没有自定义文件' % target)
         self._save()
         self._sync_compat()
 
@@ -461,7 +461,7 @@ class Loadout:
             elif src_ext == want_ext:
                 source = self.asset_path(item)
             else:
-                raise LoadoutError('槽位 %s 需要 %s，本地文件是 %s'
+                raise LoadoutError('目标文件 %s 需要 %s，本地文件是 %s'
                                    % (target_rel, want_ext, src_ext))
         else:
             source = self.asset_path(item)

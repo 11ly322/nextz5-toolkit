@@ -50,11 +50,6 @@ def main():
     ]
     if not args.console:
         command.append('--windowed')
-    try:
-        import tkinterdnd2  # noqa: F401
-        command.extend(['--collect-all', 'tkinterdnd2'])
-    except ImportError:
-        print('tkinterdnd2 not installed: drag-and-drop will fall back to the file picker')
     command.append(str(ROOT / 'nextz5-toolkit.py'))
     print(' '.join(command))
     subprocess.run(command, check=True, cwd=str(ROOT))

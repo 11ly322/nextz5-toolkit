@@ -6,11 +6,17 @@
 **⚠ 写入修改过的固件可能让相机无法开机。只适用于尼康 Z 5 + 原厂 C 1.50。继续即自行承担全部后果。**
 先读 [风险须知](docs/RISK.md) 和 [写入教程](docs/FLASH-GUIDE.md)。
 
+## 风险与版权
+
+**风险提示：** 写入固件或使用生成文件可能造成设备故障。执行前请确认相机电量充足，并备份照片、存储卡和现有 `Z5APP.BIN`。
+
+**版权声明：** 本工具代码以 MIT 许可发布。默认 LUT 来自 nextz5-fw 发布（MIT）；默认快门音效由上游维护者提供，声明为无版权限制；尼康固件与商标归尼康所有，本工具不包含或再分发固件。详见 [NOTICE.md](NOTICE.md) 与 `licenses/`。
+
 ---
 
 ## 0. 与 nextz5-fw 同步
 
-当前工具版本 **v1.4.0**，默认跟随 [nextz5-fw](https://github.com/11ly322/nextz5-fw) 的 **v3.0.0 主线**：
+当前工具版本 **v1.4.1**，默认跟随 [nextz5-fw](https://github.com/11ly322/nextz5-fw) 的 **v3.0.0 主线**：
 
 | 配置 | 固件 | 卡模块 | 说明 |
 | --- | --- | --- | --- |
@@ -53,7 +59,6 @@
 ```powershell
 git clone https://github.com/11ly322/nextz5-toolkit.git
 cd nextz5-toolkit
-python -m pip install -r requirements-optional.txt   # 可选：原生拖放
 python nextz5-toolkit.py                             # 图形界面
 ```
 
@@ -73,21 +78,20 @@ python -m z5toolkit build  --source Z_5_0150.bin --out D:\out --profile legacy-1
 - **顶部状态带**：设备（离线）、固件版本、卡模块大小、步骤指示（导入固件 → 配置 → 生成 → 完成）、设置；只读；
 - **两个 Tab**：`生成卡模块` 和 `管理自定义资源`；
 - **生成 Tab**：单张主卡片；未导入固件时显示“导入原厂固件”，检测通过后显示“生成卡模块”，完成显示“打开输出文件夹”；同一时间只有一个强调色主按钮；
-- **管理自定义资源 Tab**：左侧目标槽位、右侧本地文件；底部“导入文件”“应用替换”“恢复默认”“试听”；
+- **管理自定义资源 Tab**：左侧目标文件、右侧本地文件；底部“导入文件”“应用替换”“恢复默认”“试听”；
 - **底部事件流**：固定高度，格式 `[HH:MM:SS] INFO/OK/WARN/ERR  内容`；
 - **命令面板**：`Ctrl+K` 模糊搜索；`Ctrl+O` 导入固件；`F5` 重新检测；`Enter` 触发主按钮；`Esc` 关闭；
-- **拖放**：安装可选 `tkinterdnd2` 后，把 `.bin` 拖进窗口；未安装时使用文件选择。
 
 界面为原生 Tkinter/ttk，强制 `clam` 主题，所有控件使用 `theme.py` 的样式。没有本地网页服务。
 
 ## 3.1 管理自定义资源
 
-- 打开 `管理自定义资源` Tab，左侧显示当前配置的目标槽位，右侧显示已导入的本地文件；
-- 选中槽位和文件后点“应用替换”；点“恢复默认”清除该槽位映射；声音文件可点“试听”；
-- LUT 槽位：主线 `LUT/1..10.WL3`，历史线 `LUT/1..9.WL3L`；声音：`SHUTTER/1..5.WAV`，相机“快门声音”类型选同一编号；
+- 打开 `管理自定义资源` Tab，左侧显示当前配置的目标文件，右侧显示已导入的本地文件；
+- 选中目标文件和文件后点“应用替换”；点“恢复默认”清除该目标文件映射；声音文件可点“试听”；
+- LUT 目标文件：主线 `LUT/1..10.WL3`，历史线 `LUT/1..9.WL3L`；声音：`SHUTTER/1..5.WAV`，相机“快门声音”类型选同一编号；
 - 导入文件拷贝到 `%APPDATA%\NextZ5Toolkit\custom_assets\`，`loadout.json` 只记录相对文件名和目标路径；
 - 支持 `.WL3`、`.WL3L`、`.WAV`；`.cube` 支持纯 3D 表（`LUT_3D_SIZE`，可带 `DOMAIN_MIN/MAX`），带 1D shaper 的 cube 会明确拒绝；
-- 槽位没有映射时使用内置资源；生成前事件流打印 `LUT 自定义 n/10，声音 自定义 n/5`。
+- 目标文件没有映射时使用内置资源；生成前事件流打印 `LUT 自定义 n/10，声音 自定义 n/5`。
 
 细节与 v2 结构见 [docs/CUSTOM_LOADOUT.md](docs/CUSTOM_LOADOUT.md)。
 
@@ -176,7 +180,6 @@ nextz5-toolkit/
 
 ```powershell
 py -3.12 -m pip install pyinstaller
-py -3.12 -m pip install -r requirements-optional.txt   # 拖放（可选）
 py -3.12 tools\build_exe.py
 ```
 

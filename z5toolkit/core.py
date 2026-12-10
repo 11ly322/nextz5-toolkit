@@ -19,7 +19,7 @@ from pathlib import Path
 from . import fontrepack
 
 APP_NAME = 'NextZ5 Toolkit'
-VERSION = '1.4.0'
+VERSION = '1.4.1'
 ROOT_DIR = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent.parent))
 DATA_DIR = ROOT_DIR / 'data'
 DOCS_DIR = ROOT_DIR / 'docs'
@@ -178,14 +178,14 @@ def validate_profile(manifest, profile_id=None):
             for key in keys:
                 key = str(key)
                 if not key.isdigit() or int(key) < 1:
-                    raise ToolkitError('清单槽位不是正整数：%s.%s' % (kind, key))
+                    raise ToolkitError('清单资源项不是正整数：%s.%s' % (kind, key))
                 if kind == 'lut':
                     matches = [rel for rel in files if rel.startswith(prefix) and
                                Path(rel).stem == key]
                 else:
                     matches = [rel for rel in files if rel == prefix + key + suffix]
                 if not matches:
-                    raise ToolkitError('清单槽位没有对应卡文件：%s %s' % (kind, key))
+                    raise ToolkitError('清单资源项没有对应卡文件：%s %s' % (kind, key))
 
     if 'font_repack' in manifest:
         font = manifest['font_repack']

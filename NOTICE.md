@@ -24,7 +24,6 @@
 | [youyli03/z5mod](https://github.com/youyli03/z5mod) | MIT | 卡模块加载器、SDK、固件容器解码思路 |
 | [WonderLantern/z5-sapp-rescue](https://github.com/WonderLantern/z5-sapp-rescue) | 见其仓库 | SAPP 救援思路；本仓库不分发其文件 |
 | [11ly322/nextz5-fw](https://github.com/11ly322/nextz5-fw) | MIT | B113/p3k、LUT、柔光、NP3、回原厂实测与文档 |
-| tkinterdnd2 | 见包内许可证 | 可选拖放扩展；不安装时使用文件选择 |
 | Noto Sans / Noto Sans CJK SC | SIL OFL 1.1 | 主线字体重排与历史线电量字体 |
 
 完整 OFL 文本见 `licenses/OFL-Noto-CJK.txt`；WonderLantern 的 MIT 文本见 `licenses/wonder-lantern-z5-MIT.txt`。

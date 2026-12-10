@@ -1,2 +1,0 @@
-# Optional native drag-and-drop. The UI itself uses only Python's tkinter/ttk.
-tkinterdnd2>=0.4    # 例外保留；不安装时回退到文件选择
