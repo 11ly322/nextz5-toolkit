@@ -1,6 +1,6 @@
 # 技术说明
 
-本文说明 NextZ5 Toolkit v1.2.0 的两套配置、补丁数据和构建流程。所有数字都在 `firmware-manifest.json` 与 `data/<profile>/patches.json` 中固定。
+本文说明 NextZ5 Toolkit v1.2.1 的两套配置、补丁数据和构建流程。所有数字都在 `firmware-manifest.json` 与 `data/<profile>/patches.json` 中固定。
 
 ## 1. 输入：官方整包
 

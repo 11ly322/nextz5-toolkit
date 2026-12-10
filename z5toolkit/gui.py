@@ -318,7 +318,7 @@ class LoadoutPanel(ttk.Frame):
 
     def _refresh_inventory(self):
         selected = self.inv_list.curselection()
-        old_id = self.inventory_rows[selected[0]][0] if selected and selected[0] < len(self.inventory_rows) else None
+        old_id = self.inventory_rows[selected[0]].id if selected and selected[0] < len(self.inventory_rows) else None
         self.inv_list.delete(0, 'end')
         self.inventory_rows = []
         for item in self.loadout.inventory:
