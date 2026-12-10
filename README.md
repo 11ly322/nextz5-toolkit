@@ -10,7 +10,7 @@
 
 ## 0. 与 nextz5-fw 同步
 
-当前工具版本 **v1.1.0**，默认跟随 [nextz5-fw](https://github.com/11ly322/nextz5-fw) 的 **v3.0.0 主线**：
+当前工具版本 **v1.1.1**，默认跟随 [nextz5-fw](https://github.com/11ly322/nextz5-fw) 的 **v3.0.0 主线**：
 
 | 配置 | 固件 | 卡模块 | 说明 |
 | --- | --- | --- | --- |

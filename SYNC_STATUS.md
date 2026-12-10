@@ -4,7 +4,7 @@
 
 - 上游：<https://github.com/11ly322/nextz5-fw>
 - 工具：<https://github.com/11ly322/nextz5-toolkit>
-- 当前工具版本：v1.1.0
+- 当前工具版本：v1.1.1
 - 当前上游基线：v3.0.0（主线 B113 / B108，卡模块 p3k）
 - 同步方式：`firmware-manifest.json` 的 `profiles[]` + `data/<profile>/` 数据包
 
@@ -66,3 +66,10 @@
 3. 把新配置数据放入 `data/<profile>/`，更新本表“工具状态”；
 4. 未实机验证的项必须写“候选/未验证”，不能写成通过；
 5. 同步完成后再改 README 和发布说明。
+
+## 6. v1.1.1 维护记录
+
+- 新增 `validate_profile()`：构建前校验字段、哈希、尺寸关系、补丁偏移/重叠、卡文件与模块哈希；
+- 校验 `restore.size == stock.main_size + appends_size`、`target.size`、`layout.payload_size` 和追加区对齐；
+- 新增 4 个反向单测，测试总数 11 → 15；
+- 不改变主线/历史线生成结果和固件/模块哈希。

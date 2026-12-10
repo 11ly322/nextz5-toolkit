@@ -19,7 +19,7 @@ from pathlib import Path
 from . import fontrepack
 
 APP_NAME = 'NextZ5 Toolkit'
-VERSION = '1.1.0'
+VERSION = '1.1.1'
 ROOT_DIR = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent.parent))
 DATA_DIR = ROOT_DIR / 'data'
 DOCS_DIR = ROOT_DIR / 'docs'
@@ -57,10 +57,150 @@ def _load_json(path):
 # profiles
 # ---------------------------------------------------------------------------
 
+def _need(obj, key, where):
+    if not isinstance(obj, dict) or key not in obj:
+        raise ToolkitError('清单缺少字段：%s.%s' % (where, key))
+    return obj[key]
+
+
+def _sha_field(obj, key, where, optional=False):
+    value = obj.get(key)
+    if value is None and optional:
+        return
+    if not isinstance(value, str) or len(value) != 64:
+        raise ToolkitError('清单哈希格式不对：%s.%s' % (where, key))
+    try:
+        int(value, 16)
+    except ValueError:
+        raise ToolkitError('清单哈希不是十六进制：%s.%s' % (where, key))
+
+
+def _int_field(obj, key, where):
+    value = _need(obj, key, where)
+    if not isinstance(value, int) or value <= 0:
+        raise ToolkitError('清单尺寸不对：%s.%s' % (where, key))
+    return value
+
+
+def validate_profile(manifest, profile_id=None):
+    """Validate one profile pack before any byte is written.
+
+    This is deliberately stricter than "the JSON parses": a wrong restore size
+    or a missing card hash must fail here, not halfway through a build.
+    """
+    where = profile_id or (manifest.get('profile') if isinstance(manifest, dict) else None) or 'profile'
+    if not isinstance(manifest, dict):
+        raise ToolkitError('%s 数据不是对象。' % where)
+    stock = _need(manifest, 'stock', where)
+    target = _need(manifest, 'target', where)
+    restore = _need(manifest, 'restore', where)
+    layout = _need(manifest, 'layout', where)
+    edits = _need(manifest, 'edits', where)
+    card = _need(manifest, 'card', where)
+
+    _int_field(stock, 'package_size', where + '.stock')
+    _int_field(stock, 'main_size', where + '.stock')
+    _sha_field(stock, 'package_sha256', where + '.stock')
+    _sha_field(stock, 'main_sha256', where + '.stock')
+
+    _int_field(target, 'size', where + '.target')
+    _sha_field(target, 'sha256', where + '.target')
+    if not str(target.get('filename', '')).upper().endswith('.BIN'):
+        raise ToolkitError('目标固件文件名不是 .BIN：%s.target.filename' % where)
+
+    _int_field(restore, 'size', where + '.restore')
+    _sha_field(restore, 'sha256', where + '.restore', optional=True)
+    if not str(restore.get('filename', '')).upper().endswith('.BIN'):
+        raise ToolkitError('回原厂文件名不是 .BIN：%s.restore.filename' % where)
+
+    _int_field(layout, 'payload_size', where + '.layout')
+    _int_field(layout, 'appends_size', where + '.layout')
+    _sha_field(layout, 'appends_sha256', where + '.layout')
+    if not isinstance(layout.get('appends_file'), str) or not layout['appends_file']:
+        raise ToolkitError('清单缺少字段：%s.layout.appends_file' % where)
+    if layout['payload_size'] != stock['main_size'] - 2:
+        raise ToolkitError('清单尺寸矛盾：%s.layout.payload_size 应为 stock.main_size - 2' % where)
+    if target['size'] != stock['main_size'] + layout['appends_size']:
+        raise ToolkitError('清单尺寸矛盾：%s.target.size 应为 stock.main_size + appends_size' % where)
+    if restore['size'] != stock['main_size'] + layout['appends_size']:
+        raise ToolkitError('清单尺寸矛盾：%s.restore.size 应为 stock.main_size + appends_size' % where)
+    align = layout.get('appends_align', 4)
+    if not isinstance(align, int) or align < 1 or align & (align - 1):
+        raise ToolkitError('清单对齐值不对：%s.layout.appends_align' % where)
+    if layout['payload_size'] % align:
+        raise ToolkitError('清单追加区需要补零，当前生成器不支持：%s' % where)
+
+    if not isinstance(edits, list):
+        raise ToolkitError('清单 edits 不是数组：%s' % where)
+    last_end = 0
+    for index, edit in enumerate(edits):
+        ew = '%s.edits[%d]' % (where, index)
+        name = _need(edit, 'name', ew)
+        try:
+            offset = int(str(_need(edit, 'offset', ew)), 16)
+            expected = bytes.fromhex(str(_need(edit, 'expected', ew)))
+            replacement = bytes.fromhex(str(_need(edit, 'replacement', ew)))
+        except (TypeError, ValueError):
+            raise ToolkitError('补丁偏移或字节不是合法十六进制：%s (%s)' % (name, ew))
+        if len(expected) != len(replacement) or not expected:
+            raise ToolkitError('补丁长度不一致或为空：%s (%s)' % (name, ew))
+        if offset < last_end or offset + len(expected) > layout['payload_size']:
+            raise ToolkitError('补丁越界或重叠：%s (%s)' % (name, ew))
+        last_end = offset + len(expected)
+
+    if not isinstance(card, dict):
+        raise ToolkitError('清单 card 不是对象：%s' % where)
+    _int_field(card, 'module_size', where + '.card')
+    _sha_field(card, 'module_sha256', where + '.card')
+    files = _need(card, 'files', where + '.card')
+    if not isinstance(files, dict) or not files:
+        raise ToolkitError('清单 card.files 为空：%s' % where)
+    for rel, info in files.items():
+        if not isinstance(rel, str) or not rel or '..' in rel.replace('\\', '/').split('/'):
+            raise ToolkitError('卡文件路径不合法：%s (%s)' % (rel, where))
+        if not isinstance(info, dict):
+            raise ToolkitError('卡文件条目不对：%s' % rel)
+        _int_field(info, 'size', '%s.card.files[%s]' % (where, rel))
+        _sha_field(info, 'sha256', '%s.card.files[%s]' % (where, rel))
+    if 'Z5APP.BIN' in files:
+        module = files['Z5APP.BIN']
+        if module['size'] != card['module_size'] or module['sha256'] != card['module_sha256']:
+            raise ToolkitError('卡模块尺寸/哈希与 files 不一致：%s' % where)
+
+    if 'font_repack' in manifest:
+        font = manifest['font_repack']
+        if not isinstance(font, dict):
+            raise ToolkitError('清单 font_repack 不是对象：%s' % where)
+        _sha_field(font, 'stock_region_sha256', where + '.font_repack')
+        _sha_field(font, 'glyphs_sha256', where + '.font_repack')
+        if not isinstance(font.get('glyphs_file'), str) or not font['glyphs_file']:
+            raise ToolkitError('清单缺少字段：%s.font_repack.glyphs_file' % where)
+    return manifest
+
+
 def load_firmware_manifest():
     data = _load_json(MANIFEST_PATH)
-    if data.get('schema') != 1 or not data.get('profiles'):
+    if data.get('schema') != 1 or not isinstance(data.get('profiles'), list) or not data['profiles']:
         raise ToolkitError('firmware-manifest.json 格式不对。')
+    ids = []
+    for profile in data['profiles']:
+        pid = profile.get('id')
+        if not pid or not isinstance(pid, str):
+            raise ToolkitError('firmware-manifest.json 有配置缺少 id。')
+        if pid in ids:
+            raise ToolkitError('firmware-manifest.json 配置 id 重复：%s' % pid)
+        ids.append(pid)
+        for key in ('label', 'data_pack', 'firmware', 'card', 'restore', 'capabilities'):
+            _need(profile, key, pid)
+        _sha_field(profile['firmware'], 'sha256', pid + '.firmware')
+        _int_field(profile['firmware'], 'size', pid + '.firmware')
+        _sha_field(profile['card'], 'sha256', pid + '.card')
+        _int_field(profile['card'], 'size', pid + '.card')
+        _sha_field(profile['restore'], 'sha256', pid + '.restore', optional=True)
+        _int_field(profile['restore'], 'size', pid + '.restore')
+    default = data.get('default_profile')
+    if default not in ids:
+        raise ToolkitError('firmware-manifest.json 的 default_profile 不存在：%s' % default)
     return data
 
 
@@ -92,7 +232,8 @@ def profile_data_dir(profile_id=None):
 
 
 def load_manifest(profile_id=None):
-    return _load_json(profile_data_dir(profile_id) / 'patches.json')
+    manifest = _load_json(profile_data_dir(profile_id) / 'patches.json')
+    return validate_profile(manifest, profile_id)
 
 
 def load_appends(manifest=None, profile_id=None):

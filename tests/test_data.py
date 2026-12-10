@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import copy
 import unittest
 
 from z5toolkit import core
@@ -73,6 +74,35 @@ class PackDataTest(unittest.TestCase):
         for i in (0, 1, 255, 256, 65535, 65536, (1 << 24) - 1):
             expected = key['T1'][i & 0xFF] ^ key['T2'][(i >> 8) & 0xFF] ^ key['T3'][(i >> 16) & 0xFF]
             self.assertEqual(mask[i], expected, hex(i))
+
+
+class ProfileValidationTest(unittest.TestCase):
+    def setUp(self):
+        self.manifest = core.load_manifest('mainline-b113')
+
+    def test_restore_size_mismatch(self):
+        bad = copy.deepcopy(self.manifest)
+        bad['restore']['size'] -= 2
+        with self.assertRaises(core.ToolkitError):
+            core.validate_profile(bad, 'test')
+
+    def test_target_size_mismatch(self):
+        bad = copy.deepcopy(self.manifest)
+        bad['target']['size'] += 1
+        with self.assertRaises(core.ToolkitError):
+            core.validate_profile(bad, 'test')
+
+    def test_missing_stock(self):
+        bad = copy.deepcopy(self.manifest)
+        bad.pop('stock')
+        with self.assertRaises(core.ToolkitError):
+            core.validate_profile(bad, 'test')
+
+    def test_card_module_hash_mismatch(self):
+        bad = copy.deepcopy(self.manifest)
+        bad['card']['files']['Z5APP.BIN']['sha256'] = '0' * 64
+        with self.assertRaises(core.ToolkitError):
+            core.validate_profile(bad, 'test')
 
 
 if __name__ == '__main__':

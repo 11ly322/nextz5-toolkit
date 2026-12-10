@@ -1,0 +1,20 @@
+# Changelog
+
+## v1.1.1 — 2026-12-10
+
+维护提交，不改变生成结果。
+
+- 新增 `core.validate_profile()`：构建前校验 profile 清单的字段、哈希、尺寸关系、补丁偏移/重叠、卡文件与模块哈希；
+- 校验 `restore.size == stock.main_size + appends_size`，提前拦截这次的 2 B 尺寸错误；
+- 校验 `target.size`、`layout.payload_size`、追加区对齐；
+- 新增 4 个反向单测（错误 restore 尺寸、错误 target 尺寸、缺 stock、卡模块哈希不符）；
+- 测试总数 11 → 15；
+- 未改动主线/历史线数据包、固件哈希、p3k/r55 模块。
+
+## v1.1.0 — 2026-12-10
+
+- 同步 nextz5-fw v3.0.0：主线 B113/B108 + p3k，历史线 1.9.2 + r55；
+- 新增 `firmware-manifest.json`、`SYNC_STATUS.md`、上游 tag 提醒 Action；
+- 主线字体重排 + 105 处补丁 + 11,348 B 追加；
+- 原生 Tkinter 三区界面、`Ctrl+K` 命令面板、深浅色、可选拖放；
+- exe 双配置端到端验证。
