@@ -1,2 +1,2 @@
-# Optional native desktop extras. The GUI itself is in requirements.txt.
-tkinterdnd2>=0.4    # native Tk drag-and-drop; without it the GUI still works with the file picker
+# Optional native drag-and-drop. The UI itself uses only Python's tkinter/ttk.
+tkinterdnd2>=0.4    # 例外保留；不安装时回退到文件选择

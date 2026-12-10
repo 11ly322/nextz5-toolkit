@@ -108,6 +108,38 @@ class LoadoutTest(unittest.TestCase):
         self.assertEqual((dest / 'LUT/1.WL3').read_bytes(),
                          (DATA / 'mainline/card/LUT/1.WL3').read_bytes())
 
+    def test_v2_json_uses_target_path_and_relative_file(self):
+        item = self.lo.import_asset(MAIN_LUT, name='胶片 A')
+        self.lo.equip('lut', '2', item.id, 'mainline-b113')
+        raw = json.loads((self.root / 'loadout.json').read_text(encoding='utf-8'))
+        self.assertEqual(raw['version'], 2)
+        entry = raw['slots']['mainline-b113']['LUT/2.WL3']
+        self.assertEqual(entry['file'], item.file)
+        self.assertEqual(entry['name'], '胶片 A')
+        self.assertNotIn(str(MAIN_LUT), (self.root / 'loadout.json').read_text(encoding='utf-8'))
+
+    def test_slot_targets_match_profile_extensions(self):
+        self.assertEqual(loadout.Loadout.slot_target('lut', '2', 'mainline-b113'), 'LUT/2.WL3')
+        self.assertEqual(loadout.Loadout.slot_target('lut', '2', 'legacy-1.9.2'), 'LUT/2.WL3L')
+        self.assertEqual(loadout.Loadout.slot_target('sound', '5', 'mainline-b113'),
+                         'SHUTTER/5.WAV')
+
+    def test_v1_file_is_migrated(self):
+        old = self.tmp / 'old'
+        (old / 'custom_assets').mkdir(parents=True)
+        src = old / 'custom_assets' / 'abcd.wl3'
+        src.write_bytes(MAIN_LUT.read_bytes())
+        (old / 'loadout.json').write_text(json.dumps({
+            'version': 1,
+            'inventory': [{'id': 'abcd', 'kind': 'lut', 'name': '旧 LUT',
+                           'file': 'abcd.wl3', 'added_at': ''}],
+            'lut_slots': {'2': {'type': 'custom', 'id': 'abcd'}},
+            'sound_slots': {},
+        }, ensure_ascii=False), encoding='utf-8')
+        migrated = loadout.Loadout(old)
+        self.assertEqual(migrated.slots['mainline-b113']['LUT/2.WL3'], 'abcd')
+        self.assertEqual(json.loads((old / 'loadout.json').read_text(encoding='utf-8'))['version'], 2)
+
     def test_invalid_extension_rejected(self):
         bad = self.tmp / 'x.txt'
         bad.write_text('x')

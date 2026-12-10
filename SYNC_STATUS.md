@@ -4,7 +4,7 @@
 
 - 上游：<https://github.com/11ly322/nextz5-fw>
 - 工具：<https://github.com/11ly322/nextz5-toolkit>
-- 当前工具版本：v1.3.0
+- 当前工具版本：v1.4.0
 - 当前上游基线：v3.0.0（主线 B113 / B108，卡模块 p3k）
 - 同步方式：`firmware-manifest.json` 的 `profiles[]` + `data/<profile>/` 数据包
 
@@ -91,6 +91,12 @@
 
 ## 9. v1.3.0 界面记录
 
-- 引入 CustomTkinter，新增 	heme.py；生成/配装行为未改；
+- 引入 CustomTkinter，新增 theme.py；生成/配装行为未改；
 - 三区布局、单主操作、折叠次级操作、步骤指示、事件流格式统一；
 - 深色/浅色、DPI/字体、危险操作确认。
+
+## 10. v1.4.0 界面与资源
+
+- 移除 CustomTkinter；改回纯 ttk，`theme.py` 统一颜色/字体/DPI/样式；
+- 主界面增加“管理自定义资源”Tab；`loadout.json` 升级为 v2 目标路径映射；
+- 保留可选 tkinterdnd2 拖放；其余第三方 UI 依赖移除。

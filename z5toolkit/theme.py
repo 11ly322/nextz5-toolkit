@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Palette, fonts and DPI setup for the CustomTkinter UI.
+"""Colour, font, DPI and ttk style definitions for the native Tkinter UI.
 
-Only this module contains colour literals.  GUI code uses role names.
+Only this module contains colour literals.  All widgets use named styles.
 """
 from __future__ import annotations
 
@@ -9,39 +9,47 @@ import ctypes
 import os
 import tkinter as tk
 import tkinter.font as tkfont
+from tkinter import ttk
 
-import customtkinter as ctk
-
-# (light, dark) tuples; CustomTkinter switches them with the appearance mode.
-PALETTE = {
-    'bg': ('#F7F8FA', '#1B1E22'),
-    'panel': ('#FFFFFF', '#23272C'),
-    'surface': ('#FFFFFF', '#23272C'),
-    'surface_alt': ('#F0F2F5', '#2B3037'),
-    'text': ('#1F2328', '#E6E8EB'),
-    'muted': ('#5B6570', '#9AA3AD'),
-    'line': ('#E3E6EA', '#343A40'),
-    'accent': ('#2F6FED', '#2F6FED'),
-    'accent_hover': ('#255CC7', '#4B84F2'),
-    'accent_text': ('#FFFFFF', '#FFFFFF'),
-    'success': ('#2E7D5B', '#4CAF86'),
-    'warn': ('#B7791F', '#D9A441'),
-    'error': ('#C0392B', '#E06B5E'),
-    'chip': ('#EEF2F8', '#2B3138'),
-    'chip_hover': ('#E3E9F3', '#343B45'),
-    'log': ('#FBFCFE', '#15191E'),
+COLORS = {
+    'bg': '#F7F8FA',
+    'card': '#FFFFFF',
+    'text': '#1F2328',
+    'muted': '#5B6570',
+    'line': '#E3E6EA',
+    'accent': '#2563EB',
+    'accent_hover': '#1D4ED8',
+    'accent_text': '#FFFFFF',
+    'success': '#2E7D5B',
+    'warn': '#B7791F',
+    'error': '#C0392B',
+    'chip': '#EEF2F7',
+    'chip_hover': '#E2E8F0',
+    'log': '#FBFCFE',
 }
 
-SPACE_4, SPACE_8, SPACE_12, SPACE_16, SPACE_24 = 4, 8, 12, 16, 24
-TOP_H, LOG_H = 82, 150
-BTN_H, INPUT_H, RADIUS = 40, 36, 8
-CARD_PAD = 24
+SPACE = {4: 4, 8: 8, 12: 12, 16: 16, 24: 24}
+BUTTON_H = 36
+INPUT_H = 32
+ROW_H = 28
+RADIUS = 0
+CARD_PAD = 16
+TOP_H = 76
+LOG_H = 150
 
-FONTS = {}
+FAMILY = 'Microsoft YaHei UI'
+MONO = 'Consolas'
+FONTS = {
+    'body': (FAMILY, 10),
+    'body_bold': (FAMILY, 10, 'bold'),
+    'title': (FAMILY, 12, 'bold'),
+    'heading': (FAMILY, 12, 'bold'),
+    'small': (FAMILY, 9),
+    'mono': (MONO, 9),
+}
 
 
 def enable_dpi_awareness():
-    """Call before creating the Tk/CTk root."""
     if os.name != 'nt':
         return 96
     try:
@@ -60,87 +68,104 @@ def enable_dpi_awareness():
 
 
 def init(root, dpi=96):
-    """Configure appearance, Tk scaling and named fonts after root creation."""
-    global FONTS
-    try:
-        ctk.set_appearance_mode('System')
-    except Exception:
-        ctk.set_appearance_mode('Light')
-    ctk.set_default_color_theme('blue')
-    ctk.set_widget_scaling(1.0)
-    ctk.set_window_scaling(1.0)
     try:
         root.tk.call('tk', 'scaling', max(1.0, dpi / 72.0))
     except tk.TclError:
         pass
-    # Tk cannot do per-glyph fallback; use YaHei for CJK body, Segoe for numbers.
     for name, family, size in (
-            ('TkDefaultFont', 'Microsoft YaHei UI', 10),
-            ('TkTextFont', 'Microsoft YaHei UI', 10),
-            ('TkMenuFont', 'Microsoft YaHei UI', 10),
-            ('TkHeadingFont', 'Microsoft YaHei UI', 12),
-            ('TkFixedFont', 'Consolas', 9)):
+            ('TkDefaultFont', FAMILY, 10),
+            ('TkTextFont', FAMILY, 10),
+            ('TkMenuFont', FAMILY, 10),
+            ('TkHeadingFont', FAMILY, 12),
+            ('TkFixedFont', MONO, 9)):
         try:
             tkfont.nametofont(name).configure(family=family, size=size)
         except tk.TclError:
             pass
-    FONTS = {
-        'body': ctk.CTkFont(family='Microsoft YaHei UI', size=10),
-        'body_bold': ctk.CTkFont(family='Microsoft YaHei UI', size=10, weight='bold'),
-        'title': ctk.CTkFont(family='Microsoft YaHei UI', size=12, weight='bold'),
-        'heading': ctk.CTkFont(family='Microsoft YaHei UI', size=12, weight='bold'),
-        'small': ctk.CTkFont(family='Microsoft YaHei UI', size=9),
-        'mono': ctk.CTkFont(family='Consolas', size=9),
-        'number': ctk.CTkFont(family='Segoe UI', size=10),
-        'number_bold': ctk.CTkFont(family='Segoe UI', size=11, weight='bold'),
-    }
-    return FONTS
+    style = ttk.Style(root)
+    try:
+        style.theme_use('clam')
+    except tk.TclError:
+        pass
+    _configure(style)
+    return style
 
 
-def font(role='body'):
-    return FONTS.get(role, FONTS.get('body'))
+def _configure(s):
+    c = COLORS
+    s.configure('.', font=FONTS['body'])
+    s.configure('TFrame', background=c['bg'], borderwidth=0, relief='flat')
+    s.configure('Page.TFrame', background=c['bg'], borderwidth=0)
+    s.configure('Card.TFrame', background=c['card'], borderwidth=0, relief='flat')
+    s.configure('CardInner.TFrame', background=c['card'], borderwidth=0)
+    s.configure('Top.TFrame', background=c['card'], borderwidth=0)
+    s.configure('Log.TFrame', background=c['card'], borderwidth=0)
+
+    s.configure('TLabel', background=c['bg'], foreground=c['text'],
+                font=FONTS['body'], borderwidth=0, padding=0)
+    s.configure('Card.TLabel', background=c['card'], foreground=c['text'], font=FONTS['body'])
+    s.configure('CardMuted.TLabel', background=c['card'], foreground=c['muted'], font=FONTS['small'])
+    s.configure('Muted.TLabel', background=c['bg'], foreground=c['muted'], font=FONTS['small'])
+    s.configure('Title.TLabel', background=c['card'], foreground=c['text'], font=FONTS['title'])
+    s.configure('Heading.TLabel', background=c['card'], foreground=c['text'], font=FONTS['heading'])
+    s.configure('TopTitle.TLabel', background=c['card'], foreground=c['text'], font=FONTS['body_bold'])
+    s.configure('Step.TLabel', background=c['card'], foreground=c['muted'], font=FONTS['small'])
+    s.configure('StepActive.TLabel', background=c['card'], foreground=c['accent'], font=FONTS['small'])
+    s.configure('StepDone.TLabel', background=c['card'], foreground=c['success'], font=FONTS['small'])
+
+    s.configure('TButton', borderwidth=0, relief='flat', padding=(12, 7),
+                font=FONTS['body'], background=c['chip'], foreground=c['text'])
+    s.map('TButton', background=[('active', c['chip_hover'])])
+    s.configure('Primary.TButton', background=c['accent'], foreground=c['accent_text'],
+                borderwidth=0, relief='flat', padding=(16, 9), font=FONTS['body_bold'])
+    s.map('Primary.TButton', background=[('active', c['accent_hover']),
+                                         ('disabled', c['chip'])],
+          foreground=[('disabled', c['muted'])])
+    s.configure('Secondary.TButton', background=c['chip'], foreground=c['text'],
+                borderwidth=0, relief='flat', padding=(12, 7), font=FONTS['body'])
+    s.map('Secondary.TButton', background=[('active', c['chip_hover'])])
+    s.configure('Ghost.TButton', background=c['card'], foreground=c['muted'],
+                borderwidth=0, relief='flat', padding=(6, 4), font=FONTS['small'])
+    s.map('Ghost.TButton', background=[('active', c['chip'])])
+    s.configure('Danger.TButton', background=c['card'], foreground=c['error'],
+                borderwidth=0, relief='flat', padding=(6, 4), font=FONTS['small'])
+    s.map('Danger.TButton', background=[('active', c['chip'])])
+
+    s.configure('TEntry', fieldbackground=c['card'], foreground=c['text'],
+                borderwidth=0, relief='flat', padding=(8, 6),
+                insertcolor=c['text'], selectbackground=c['accent'],
+                selectforeground=c['accent_text'])
+    s.configure('TCombobox', fieldbackground=c['card'], background=c['card'],
+                foreground=c['text'], borderwidth=0, relief='flat', padding=(8, 5),
+                arrowcolor=c['muted'])
+    s.map('TCombobox', fieldbackground=[('readonly', c['card'])],
+          selectbackground=[('readonly', c['card'])],
+          selectforeground=[('readonly', c['text'])])
+
+    s.configure('TNotebook', background=c['bg'], borderwidth=0, tabmargins=(0, 0, 0, 0))
+    s.configure('TNotebook.Tab', background=c['bg'], foreground=c['muted'],
+                borderwidth=0, padding=(16, 8), font=FONTS['body'])
+    s.map('TNotebook.Tab', background=[('selected', c['card'])],
+          foreground=[('selected', c['text'])], expand=[('selected', (0, 0, 0, 0))])
+
+    s.configure('Treeview', background=c['card'], fieldbackground=c['card'],
+                foreground=c['text'], borderwidth=0, relief='flat',
+                rowheight=ROW_H, font=FONTS['body'])
+    s.configure('Treeview.Heading', background=c['chip'], foreground=c['muted'],
+                borderwidth=0, relief='flat', font=FONTS['body_bold'], padding=(8, 6))
+    s.map('Treeview', background=[('selected', c['accent'])],
+          foreground=[('selected', c['accent_text'])])
+    s.map('Treeview.Heading', background=[('active', c['chip_hover'])])
+    s.configure('TCheckbutton', background=c['card'], foreground=c['text'],
+                borderwidth=0, font=FONTS['small'], padding=(4, 2))
+    s.map('TCheckbutton', background=[('active', c['card'])])
+    s.configure('Horizontal.TProgressbar', background=c['accent'],
+                troughcolor=c['chip'], borderwidth=0, thickness=4)
 
 
 def color(role):
-    """Return the current light/dark value of a palette role as a string."""
-    light, dark = PALETTE[role]
-    return dark if ctk.get_appearance_mode().lower() == 'dark' else light
+    return COLORS[role]
 
 
-def is_dark():
-    return ctk.get_appearance_mode().lower() == 'dark'
-
-
-def set_mode(mode):
-    """mode: 'light' / 'dark' / 'system'."""
-    ctk.set_appearance_mode(mode)
-
-
-def refresh_widgets(widget):
-    """Translate palette strings already applied to CTk widgets on mode switch."""
-    pairs = {}
-    for light, dark in PALETTE.values():
-        if light.lower() != dark.lower():
-            pairs[light.lower()] = dark
-            pairs[dark.lower()] = light
-    options = ('fg_color', 'text_color', 'border_color', 'hover_color',
-               'selected_color', 'selected_hover_color', 'unselected_color',
-               'unselected_hover_color', 'progress_color', 'button_color',
-               'button_hover_color', 'scrollbar_button_color',
-               'scrollbar_button_hover_color', 'placeholder_text_color')
-    def walk(node):
-        for opt in options:
-            try:
-                value = node.cget(opt)
-            except Exception:
-                continue
-            if isinstance(value, str):
-                new = pairs.get(value.lower())
-                if new:
-                    try:
-                        node.configure(**{opt: new})
-                    except Exception:
-                        pass
-        for child in node.winfo_children():
-            walk(child)
-    walk(widget)
+def font(role='body'):
+    return FONTS.get(role, FONTS['body'])

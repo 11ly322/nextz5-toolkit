@@ -1,7 +1,7 @@
 # NextZ5 Toolkit
 
 > **尼康 Z 5 固件工具：本地重建主线 B113 固件、生成 p3k 卡上模块、生成回原厂模块。**
-> 原生 Windows 窗口（CustomTkinter/Tkinter）+ 命令行，**不启动本地网页服务、不监听端口、不联网**。
+> 原生 Windows 窗口（Tkinter/ttk）+ 命令行，**不启动本地网页服务、不监听端口、不联网**。
 
 **⚠ 写入修改过的固件可能让相机无法开机。只适用于尼康 Z 5 + 原厂 C 1.50。继续即自行承担全部后果。**
 先读 [风险须知](docs/RISK.md) 和 [写入教程](docs/FLASH-GUIDE.md)。
@@ -10,7 +10,7 @@
 
 ## 0. 与 nextz5-fw 同步
 
-当前工具版本 **v1.3.0**，默认跟随 [nextz5-fw](https://github.com/11ly322/nextz5-fw) 的 **v3.0.0 主线**：
+当前工具版本 **v1.4.0**，默认跟随 [nextz5-fw](https://github.com/11ly322/nextz5-fw) 的 **v3.0.0 主线**：
 
 | 配置 | 固件 | 卡模块 | 说明 |
 | --- | --- | --- | --- |
@@ -26,12 +26,12 @@
 | 功能 | 输入 | 输出 |
 | --- | --- | --- |
 | **① 生成固件和卡模块** | 官方 `Z_5_0150.bin` | 固件 + 回原厂模块 + 卡文件 |
-| **② 只生成卡模块** | 程序内置的 p3k / r55 | `Z5APP.BIN` + 声音 + LUT + NP3 |
-| **③ 刷回原厂** | 同一份官方包 | 只含原厂 MAIN 的 `EG165050.BIN` |
+| **② 生成卡模块** | 程序内置的 p3k / r55 | `Z5APP.BIN` + 声音 + LUT + NP3 |
+| **③ 生成回原厂固件** | 同一份官方包 | 只含原厂 MAIN 的 `EG165050.BIN` |
 
 所有路径共用严格校验：原厂包 SHA-256、MAIN、每处补丁原字节、追加代码、字体重排区域、卡文件、最终输出哈希。
 
-- **没有 HTML 本地服务**：原生 CustomTkinter，不打开浏览器。
+- **没有 HTML 本地服务**：原生 Tkinter/ttk，不打开浏览器。
 - **没有网络请求**：解码表、补丁、字库、模块、预设全部在程序内。
 - **不写存储卡、不连接相机**：只读官方 `.bin`，结果写到电脑上的输出文件夹。
 
@@ -53,7 +53,6 @@
 ```powershell
 git clone https://github.com/11ly322/nextz5-toolkit.git
 cd nextz5-toolkit
-python -m pip install -r requirements.txt            # CustomTkinter
 python -m pip install -r requirements-optional.txt   # 可选：原生拖放
 python nextz5-toolkit.py                             # 图形界面
 ```
@@ -71,28 +70,26 @@ python -m z5toolkit build  --source Z_5_0150.bin --out D:\out --profile legacy-1
 
 ## 3. 界面
 
-- **顶部状态带**：设备（离线）、目标固件、卡模块、步骤指示（导入固件 → 配置 → 生成 → 完成）、设置与主题；只读，不放操作按钮；
-- **主操作区**：同屏只有一张主卡片。未导入固件时显示“导入原厂固件”；校验通过后显示“生成卡模块”；生成完成显示“打开输出文件夹”；
-- **次级操作**：默认收起。“自定义装备”展开 LUT/声音背包；“高级操作”放生成固件和卡模块、生成回原厂固件、教程；
-- **底部事件流**：固定高度，等宽字体，格式 `[HH:MM:SS] INFO/OK/WARN/ERR  内容`；
-- **命令面板**：`Ctrl+K` 模糊搜索；`Ctrl+O` 导入固件；`F5` 重新检查；`Enter` 触发主按钮；`Esc` 关闭；
-- **拖放**：安装 `tkinterdnd2` 后，把 `.bin` 拖进窗口；未安装时回退文件选择；
-- **深浅色**：跟随 Windows 应用主题，右上角可切换；只换色值，不改布局。
+- **顶部状态带**：设备（离线）、固件版本、卡模块大小、步骤指示（导入固件 → 配置 → 生成 → 完成）、设置；只读；
+- **两个 Tab**：`生成卡模块` 和 `管理自定义资源`；
+- **生成 Tab**：单张主卡片；未导入固件时显示“导入原厂固件”，检测通过后显示“生成卡模块”，完成显示“打开输出文件夹”；同一时间只有一个强调色主按钮；
+- **管理自定义资源 Tab**：左侧目标槽位、右侧本地文件；底部“导入文件”“应用替换”“恢复默认”“试听”；
+- **底部事件流**：固定高度，格式 `[HH:MM:SS] INFO/OK/WARN/ERR  内容`；
+- **命令面板**：`Ctrl+K` 模糊搜索；`Ctrl+O` 导入固件；`F5` 重新检测；`Enter` 触发主按钮；`Esc` 关闭；
+- **拖放**：安装可选 `tkinterdnd2` 后，把 `.bin` 拖进窗口；未安装时使用文件选择。
 
-没有启动本地网页服务；界面为原生 CustomTkinter。
+界面为原生 Tkinter/ttk，强制 `clam` 主题，所有控件使用 `theme.py` 的样式。没有本地网页服务。
 
-## 3.1 自定义 LUT / 快门声音
+## 3.1 管理自定义资源
 
-主卡片下方的 **自定义装备** 展开区，按“槽位 + 背包 + 配装”工作：
+- 打开 `管理自定义资源` Tab，左侧显示当前配置的目标槽位，右侧显示已导入的本地文件；
+- 选中槽位和文件后点“应用替换”；点“恢复默认”清除该槽位映射；声音文件可点“试听”；
+- LUT 槽位：主线 `LUT/1..10.WL3`，历史线 `LUT/1..9.WL3L`；声音：`SHUTTER/1..5.WAV`，相机“快门声音”类型选同一编号；
+- 导入文件拷贝到 `%APPDATA%\NextZ5Toolkit\custom_assets\`，`loadout.json` 只记录相对文件名和目标路径；
+- 支持 `.WL3`、`.WL3L`、`.WAV`；`.cube` 支持纯 3D 表（`LUT_3D_SIZE`，可带 `DOMAIN_MIN/MAX`），带 1D shaper 的 cube 会明确拒绝；
+- 槽位没有映射时使用内置资源；生成前事件流打印 `LUT 自定义 n/10，声音 自定义 n/5`。
 
-- LUT 槽位：主线 `1..10`，历史线 `1..9`，对应 `LUT/<n>.WL3` / `.WL3L`；
-- 声音槽位：`1..5`，对应 `SHUTTER/1..5.WAV`；相机「扩展功能 → 快门声音 → 类型」选同一个编号；
-- 支持导入 `.WL3`、`.WL3L`、`.WAV`；`.cube` 支持纯 3D 表（`LUT_3D_SIZE`，可带 `DOMAIN_MIN/MAX`），带 1D shaper 的 cube 会明确拒绝；
-- 导入时拷贝到 `%APPDATA%\NextZ5Toolkit\custom_assets\`，配装只记录短 id，不存外部绝对路径；
-- 一个背包项可装备到多个 LUT 槽位；「卸下」恢复单个默认，「全部恢复默认」清空槽位但保留背包；
-- 生成前事件流打印 `LUT 自定义 n/10，声音 自定义 n/5`；不选自定义时行为与 v1.1.1 相同。
-
-没有启动本地网页服务；仍为原生 CustomTkinter。细节见 [docs/CUSTOM_LOADOUT.md](docs/CUSTOM_LOADOUT.md)。
+细节与 v2 结构见 [docs/CUSTOM_LOADOUT.md](docs/CUSTOM_LOADOUT.md)。
 
 ## 4. 输出结构
 
@@ -161,8 +158,8 @@ nextz5-toolkit/
 ├─ z5toolkit/
 │  ├─ core.py                   容器解密、配置、补丁、卡文件
 │  ├─ fontrepack.py             主线 B113 字体重排
-│  ├─ gui.py                    CustomTkinter 三区界面
-│  ├─ theme.py                  调色板、字体、DPI
+│  ├─ gui.py                    原生 ttk 两 Tab 界面
+│  ├─ theme.py                  ttk 样式、字体、DPI
 │  ├─ cli.py                    命令行
 │  └─ __main__.py
 ├─ data/
@@ -179,7 +176,6 @@ nextz5-toolkit/
 
 ```powershell
 py -3.12 -m pip install pyinstaller
-py -3.12 -m pip install -r requirements.txt             # CustomTkinter
 py -3.12 -m pip install -r requirements-optional.txt   # 拖放（可选）
 py -3.12 tools\build_exe.py
 ```

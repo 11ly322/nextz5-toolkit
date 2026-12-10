@@ -1,2 +1,0 @@
-# Runtime dependency for the native CustomTkinter GUI.
-customtkinter>=6.0,<7

@@ -1,6 +1,6 @@
 # 技术说明
 
-本文说明 NextZ5 Toolkit v1.3.0 的两套配置、补丁数据和构建流程。所有数字都在 `firmware-manifest.json` 与 `data/<profile>/patches.json` 中固定。
+本文说明 NextZ5 Toolkit v1.4.0 的两套配置、补丁数据和构建流程。所有数字都在 `firmware-manifest.json` 与 `data/<profile>/patches.json` 中固定。
 
 ## 1. 输入：官方整包
 
@@ -83,22 +83,22 @@ XOR 掩码：`plain[i] = cipher[i] ^ T1[i&0xFF] ^ T2[(i>>8)&0xFF] ^ T3[(i>>16)&0
 ## 9. 自定义 LUT / 声音
 
 - 纯 Python `z5toolkit/loadout.py` 管理 `%APPDATA%\NextZ5Toolkit\loadout.json` 与 `custom_assets/`；
-- `inventory` 只存 `custom_assets/` 文件名，槽位只存短 id；
+- v2 结构按配置保存“目标相对路径 -> 本地文件”，主线 `.WL3` 与历史线 `.WL3L` 分开；
 - 主线 LUT 槽 1..10、历史线 1..9；声音槽 1..5，对应相机类型 1..5；
-- `.WL3` / `.WL3L` 原生导入；`.cube` 纯 3D 表转 17³，再按配置包装成 `.WL3` 或 `.WL3L`；
+- `.WL3` / `.WL3L` 原生导入；`.cube` 纯 3D 表转 17³，再按配置包装；
 - `core.write_card(..., loadout=...)` 只替换目标槽位文件，不改 `Z5APP.BIN` / `MENU.DAT` / 固件协议；
-- 未装备的槽位继续使用内置资源并做原哈希校验。
+- 未替换的槽位继续使用内置资源并做原哈希校验。
 
-## 10. 参考
+## 10. 界面与依赖
+
+- 原生 `tkinter/ttk`，无第三方 UI 库；可选 `tkinterdnd2` 作为拖放例外；
+- `theme.py` 集中颜色、字体、间距、DPI 和 `ttk.Style`，只使用 `clam`；
+- 主流程只有一个强调色主按钮，次级操作放在折叠区；
+- 事件流格式为 `[HH:MM:SS] INFO/OK/WARN/ERR  内容`；
+- `管理自定义资源` 是主界面第二个 Tab，生成前自动读取 `loadout.json`。
+
+## 11. 参考
 
 - `11ly322/nextz5-fw`：主线 B113、p3k、LUT/NP3、回原厂实测；
 - `WonderLantern/wonder-lantern-z5`：B113 源码、字体重排、WL3 包装/`.cube` 转换（MIT）；
 - `youyli03/z5mod`：卡模块加载器/SDK（MIT）。
-
-## 11. 界面与依赖
-
-- 原生 CustomTkinter 6；无 HTML/本地 HTTP 服务；
-- 	heme.py 集中调色板、字体、间距和 DPI；
-- 启动时启用 Windows DPI 感知并设置 Tk scaling；
-- 主流程只有一个强调色主按钮，次级操作放在折叠区；
-- 事件流格式为 [HH:MM:SS] INFO/OK/WARN/ERR  内容。

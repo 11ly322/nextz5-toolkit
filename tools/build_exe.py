@@ -55,11 +55,6 @@ def main():
         command.extend(['--collect-all', 'tkinterdnd2'])
     except ImportError:
         print('tkinterdnd2 not installed: drag-and-drop will fall back to the file picker')
-    try:
-        import customtkinter  # noqa: F401
-        command.extend(['--collect-all', 'customtkinter', '--collect-all', 'darkdetect'])
-    except ImportError:
-        raise SystemExit('customtkinter is required for the GUI: pip install -r requirements.txt')
     command.append(str(ROOT / 'nextz5-toolkit.py'))
     print(' '.join(command))
     subprocess.run(command, check=True, cwd=str(ROOT))

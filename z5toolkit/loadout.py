@@ -1,20 +1,24 @@
 # -*- coding: utf-8 -*-
-"""Custom LUT / shutter-sound loadout (pure Python, no UI dependency).
+"""Custom LUT / shutter-sound resource loadout (pure Python, no UI dependency).
 
-Model:
-  inventory   one entry per imported file; file lives under custom_assets/
-  lut_slots   "1".."10" (mainline) or "1".."9" (legacy) -> custom item id
-  sound_slots "1".."5" -> custom item id
+v2 stores an explicit target-relative-path -> local-file map, grouped by
+firmware profile:
 
-A missing slot means "use the built-in card resource".  Only relative asset
-filenames are stored; absolute source paths never enter loadout.json.
+  slots:
+    mainline-b113:
+      LUT/2.WL3: {file: "1a2b3c4d.WL3", name: "胶片 A"}
+      SHUTTER/3.WAV: {file: "...", name: "..."}
+    legacy-1.9.2:
+      LUT/2.WL3L: ...
+
+Only relative filenames are stored.  The actual bytes live under
+%APPDATA%/NextZ5Toolkit/custom_assets/.
 """
 from __future__ import annotations
 
 import json
 import os
 import shutil
-import struct
 import uuid
 import wave
 from dataclasses import dataclass
@@ -23,7 +27,7 @@ from pathlib import Path
 
 from . import lut_convert
 
-VERSION = 1
+VERSION = 2
 LUT_SLOTS = {
     'mainline-b113': tuple(str(i) for i in range(1, 11)),
     'legacy-1.9.2': tuple(str(i) for i in range(1, 10)),
@@ -79,9 +83,8 @@ def _validate_name(name: str) -> str:
 
 
 def _validate_sound(path: Path):
-    size = path.stat().st_size
-    if size < 2000:
-        raise LoadoutError('WAV 太小（%d B）；至少 2,000 B' % size)
+    if path.stat().st_size < 2000:
+        raise LoadoutError('WAV 文件小于 2,000 B，模块不会读取')
     try:
         with wave.open(str(path), 'rb') as wav:
             channels = wav.getnchannels()
@@ -93,9 +96,8 @@ def _validate_sound(path: Path):
     if channels != 2 or width != 2 or rate != 48000:
         raise LoadoutError('WAV 必须是 48 kHz / 16 bit / 双声道；当前 %d Hz / %d bit / %d 声道'
                            % (rate, width * 8, channels))
-    seconds = frames / float(rate)
-    if seconds > 1.30:
-        raise LoadoutError('WAV 太长（%.2f s）；模块最多读取约 1.28 s' % seconds)
+    if frames / float(rate) > 1.30:
+        raise LoadoutError('WAV 超过 1.30 s；模块最多读取约 1.28 s')
 
 
 def _validate_lut(path: Path):
@@ -120,13 +122,15 @@ class Loadout:
         self.assets = self.root / 'custom_assets'
         self.path = self.root / 'loadout.json'
         self.inventory: list[InventoryItem] = []
-        self.lut_slots: dict[str, str] = {}
+        self.slots: dict[str, dict[str, str]] = {}   # profile -> target_rel -> item id
+        self.lut_slots: dict[str, str] = {}           # compatibility view (mainline)
         self.sound_slots: dict[str, str] = {}
         self.load()
 
     # ---------------- persistence ----------------
     def load(self):
         self.inventory = []
+        self.slots = {}
         self.lut_slots = {}
         self.sound_slots = {}
         if not self.path.exists():
@@ -136,9 +140,17 @@ class Loadout:
             data = json.loads(self.path.read_text(encoding='utf-8'))
         except (OSError, ValueError) as e:
             raise LoadoutError('loadout.json 无法读取：%s' % e)
-        if data.get('version') != VERSION:
-            raise LoadoutError('loadout.json 版本不对：%r' % data.get('version'))
-        items = data.get('inventory')
+        version = data.get('version')
+        if version == VERSION:
+            self._load_v2(data)
+        elif version == 1:
+            self._load_v1(data)
+            self._save()
+        else:
+            raise LoadoutError('loadout.json 版本不支持：%r' % version)
+        self._sync_compat()
+
+    def _load_inventory(self, items):
         if not isinstance(items, list):
             raise LoadoutError('loadout.json inventory 不是数组')
         seen = set()
@@ -150,62 +162,110 @@ class Loadout:
             except (KeyError, TypeError):
                 raise LoadoutError('loadout.json 有背包项缺字段')
             if item.id in seen:
-                raise LoadoutError('背包 id 重复：%s' % item.id)
+                raise LoadoutError('本地文件 id 重复：%s' % item.id)
             if item.kind not in ('lut', 'sound'):
-                raise LoadoutError('背包类型不合法：%s' % item.kind)
+                raise LoadoutError('本地文件类型不合法：%s' % item.kind)
             if Path(item.file).name != item.file or not item.file:
-                raise LoadoutError('背包文件名不能包含路径：%s' % item.file)
+                raise LoadoutError('本地文件名不能包含路径：%s' % item.file)
             if not (self.assets / item.file).is_file():
-                raise LoadoutError('背包文件丢失：%s' % item.file)
+                raise LoadoutError('本地文件丢失：%s' % item.file)
             seen.add(item.id)
             self.inventory.append(item)
-        self.lut_slots = self._load_slots(data.get('lut_slots'), 'lut', 10)
-        self.sound_slots = self._load_slots(data.get('sound_slots'), 'sound', 5)
-        self._check_slot_items()
 
-    def _load_slots(self, raw, kind, max_slot):
-        if raw is None:
-            return {}
-        if not isinstance(raw, dict):
-            raise LoadoutError('%s_slots 不是对象' % kind)
-        out = {}
-        for key, value in raw.items():
-            key = str(key)
-            if not key.isdigit() or not 1 <= int(key) <= max_slot:
-                raise LoadoutError('%s 槽位不合法：%s' % (kind, key))
-            if not isinstance(value, dict):
-                raise LoadoutError('%s 槽位值不是对象：%s' % (kind, key))
-            if value.get('type') == 'builtin':
+    def _target_map(self, profile_id):
+        return self.slots.setdefault(profile_id, {})
+
+    def _item_by_file(self, filename):
+        for item in self.inventory:
+            if item.file == filename:
+                return item
+        return None
+
+    def _load_v2(self, data):
+        self._load_inventory(data.get('inventory'))
+        raw_slots = data.get('slots')
+        if not isinstance(raw_slots, dict):
+            raise LoadoutError('loadout.json slots 不是对象')
+        known = {i.file: i for i in self.inventory}
+        for profile_id, targets in raw_slots.items():
+            if profile_id not in LUT_SLOTS:
+                raise LoadoutError('loadout.json 有未知配置：%s' % profile_id)
+            if not isinstance(targets, dict):
+                raise LoadoutError('%s slots 不是对象' % profile_id)
+            allowed = {target for _kind, _slot, target in self.slot_targets(profile_id)}
+            for target, value in targets.items():
+                if target not in allowed:
+                    raise LoadoutError('%s 不是当前配置的目标文件：%s' % (profile_id, target))
+                if isinstance(value, str):
+                    filename = value
+                elif isinstance(value, dict):
+                    filename = str(value.get('file') or '')
+                else:
+                    raise LoadoutError('%s 的映射值不合法' % target)
+                item = known.get(filename)
+                if not item:
+                    raise LoadoutError('目标文件 %s 引用了不存在的本地文件 %s' % (target, filename))
+                kind = 'sound' if target.startswith('SHUTTER/') else 'lut'
+                if item.kind != kind:
+                    raise LoadoutError('目标文件 %s 与本地文件类型不一致' % target)
+                self._target_map(profile_id)[target] = item.id
+
+    def _load_v1(self, data):
+        self._load_inventory(data.get('inventory'))
+        old_lut = data.get('lut_slots') or {}
+        old_sound = data.get('sound_slots') or {}
+        if not isinstance(old_lut, dict) or not isinstance(old_sound, dict):
+            raise LoadoutError('loadout.json v1 槽位格式不对')
+        for key, value in old_lut.items():
+            item_id = str(value.get('id')) if isinstance(value, dict) else None
+            item = self._item(item_id) if item_id else None
+            if not item:
                 continue
-            if value.get('type') != 'custom' or not value.get('id'):
-                raise LoadoutError('%s 槽位值不合法：%s' % (kind, key))
-            out[key] = str(value['id'])
-        return out
-
-    def _check_slot_items(self):
-        known = {i.id: i for i in self.inventory}
-        for kind, slots in (('lut', self.lut_slots), ('sound', self.sound_slots)):
-            for key, item_id in slots.items():
-                if item_id not in known:
-                    raise LoadoutError('%s 槽位 %s 引用了不存在的背包项 %s' % (kind, key, item_id))
-                if known[item_id].kind != kind:
-                    raise LoadoutError('%s 槽位 %s 引用了错误类型的背包项 %s' % (kind, key, item_id))
+            ext = Path(item.file).suffix.lower()
+            if ext in ('.wl3', '.cube'):
+                self._target_map('mainline-b113')['LUT/%s.WL3' % key] = item.id
+            if ext in ('.wl3l', '.cube'):
+                self._target_map('legacy-1.9.2')['LUT/%s.WL3L' % key] = item.id
+        for key, value in old_sound.items():
+            item_id = str(value.get('id')) if isinstance(value, dict) else None
+            item = self._item(item_id) if item_id else None
+            if item:
+                for profile in SOUND_SLOTS:
+                    self._target_map(profile)['SHUTTER/%s.WAV' % key] = item.id
 
     def _save(self):
         self.root.mkdir(parents=True, exist_ok=True)
         self.assets.mkdir(parents=True, exist_ok=True)
+        by_id = {i.id: i for i in self.inventory}
+        slots = {}
+        for profile, targets in self.slots.items():
+            if not targets:
+                continue
+            out = {}
+            for target, item_id in sorted(targets.items()):
+                item = by_id.get(item_id)
+                if item:
+                    out[target] = {'file': item.file, 'name': item.name}
+            if out:
+                slots[profile] = out
         data = {
             'version': VERSION,
             'inventory': [
                 {'id': i.id, 'kind': i.kind, 'name': i.name, 'file': i.file, 'added_at': i.added_at}
                 for i in self.inventory
             ],
-            'lut_slots': {k: {'type': 'custom', 'id': v} for k, v in sorted(self.lut_slots.items())},
-            'sound_slots': {k: {'type': 'custom', 'id': v} for k, v in sorted(self.sound_slots.items())},
+            'slots': slots,
         }
         tmp = self.path.with_suffix('.json.tmp')
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         os.replace(tmp, self.path)
+
+    def _sync_compat(self):
+        main = self.slots.get('mainline-b113', {})
+        self.lut_slots = {target.split('/')[1].split('.')[0]: iid
+                          for target, iid in main.items() if target.startswith('LUT/')}
+        self.sound_slots = {target.split('/')[1].split('.')[0]: iid
+                            for target, iid in main.items() if target.startswith('SHUTTER/')}
 
     # ---------------- slots ----------------
     @staticmethod
@@ -216,53 +276,103 @@ class Loadout:
     def sound_slot_keys(profile_id):
         return SOUND_SLOTS.get(profile_id, SOUND_SLOTS['mainline-b113'])
 
-    def _slots(self, kind):
-        return self.lut_slots if kind == 'lut' else self.sound_slots
+    @staticmethod
+    def slot_target(kind, slot_key, profile_id='mainline-b113'):
+        slot_key = str(slot_key)
+        if kind == 'lut':
+            ext = '.WL3' if profile_id == 'mainline-b113' else '.WL3L'
+            return 'LUT/%s%s' % (slot_key, ext)
+        if kind == 'sound':
+            return 'SHUTTER/%s.WAV' % slot_key
+        raise LoadoutError('未知资源类型：%s' % kind)
+
+    @classmethod
+    def slot_targets(cls, profile_id='mainline-b113'):
+        out = []
+        for key in cls.lut_slot_keys(profile_id):
+            out.append(('lut', key, cls.slot_target('lut', key, profile_id)))
+        for key in cls.sound_slot_keys(profile_id):
+            out.append(('sound', key, cls.slot_target('sound', key, profile_id)))
+        return out
+
+    def slot_map(self, profile_id='mainline-b113'):
+        by_id = {i.id: i for i in self.inventory}
+        out = {}
+        for target, item_id in self.slots.get(profile_id, {}).items():
+            item = by_id.get(item_id)
+            if item:
+                out[target] = {'file': item.file, 'name': item.name}
+        return out
 
     def _item(self, item_id):
         for item in self.inventory:
             if item.id == item_id:
                 return item
-        raise LoadoutError('背包项不存在：%s' % item_id)
+        raise LoadoutError('本地文件不存在：%s' % item_id)
+
+    def _validate_target(self, kind, slot_key, profile_id):
+        if kind == 'lut':
+            if str(slot_key) not in self.lut_slot_keys(profile_id):
+                raise LoadoutError('当前配置没有 LUT 槽位 %s' % slot_key)
+            return self.slot_target('lut', slot_key, profile_id)
+        if kind == 'sound':
+            if str(slot_key) not in self.sound_slot_keys(profile_id):
+                raise LoadoutError('当前配置没有声音槽位 %s' % slot_key)
+            return self.slot_target('sound', slot_key, profile_id)
+        raise LoadoutError('未知资源类型：%s' % kind)
 
     def equip(self, kind, slot_key, item_id, profile_id='mainline-b113'):
-        slot_key = str(slot_key)
-        valid = self.lut_slot_keys(profile_id) if kind == 'lut' else self.sound_slot_keys(profile_id)
-        if slot_key not in valid:
-            raise LoadoutError('当前配置没有 %s 槽位 %s' % (kind, slot_key))
+        target = self._validate_target(kind, slot_key, profile_id)
         item = self._item(item_id)
         if item.kind != kind:
-            raise LoadoutError('背包项类型不匹配：%s 是 %s' % (item.name, item.kind))
+            raise LoadoutError('本地文件类型与槽位不匹配：%s' % item.name)
         if kind == 'lut':
             ext = Path(item.file).suffix.lower()
-            target_ext = '.wl3' if profile_id == 'mainline-b113' else '.wl3l'
-            if ext != '.cube' and ext != target_ext:
-                raise LoadoutError('该 LUT 是 %s，不能装进 %s 的 .%s 槽位'
-                                   % (ext, profile_id, target_ext[1:]))
-        self._slots(kind)[slot_key] = item.id
+            want = '.wl3' if profile_id == 'mainline-b113' else '.wl3l'
+            if ext not in ('.cube', want):
+                raise LoadoutError('该 LUT 是 %s，不能替换 %s 槽位' % (ext, target))
+        self._target_map(profile_id)[target] = item.id
         self._save()
+        self._sync_compat()
 
-    def unequip(self, kind, slot_key):
-        if self._slots(kind).pop(str(slot_key), None) is None:
-            raise LoadoutError('该槽位没有装备自定义资源')
+    def unequip(self, kind, slot_key, profile_id='mainline-b113'):
+        target = self._validate_target(kind, slot_key, profile_id)
+        if self._target_map(profile_id).pop(target, None) is None:
+            raise LoadoutError('槽位 %s 没有自定义文件' % target)
         self._save()
+        self._sync_compat()
 
-    def reset_slots(self, kind=None):
-        if kind in (None, 'lut'):
-            self.lut_slots = {}
-        if kind in (None, 'sound'):
-            self.sound_slots = {}
+    def reset_slots(self, kind=None, profile_id=None):
+        if profile_id:
+            targets = self._target_map(profile_id)
+            if kind is None:
+                targets.clear()
+            else:
+                prefix = 'LUT/' if kind == 'lut' else 'SHUTTER/'
+                for key in [k for k in targets if k.startswith(prefix)]:
+                    targets.pop(key, None)
+        else:
+            for targets in self.slots.values():
+                if kind is None:
+                    targets.clear()
+                else:
+                    prefix = 'LUT/' if kind == 'lut' else 'SHUTTER/'
+                    for key in [k for k in targets if k.startswith(prefix)]:
+                        targets.pop(key, None)
         self._save()
+        self._sync_compat()
 
-    def equipped(self, kind, slot_key):
-        item_id = self._slots(kind).get(str(slot_key))
+    def equipped(self, kind, slot_key, profile_id='mainline-b113'):
+        target = self._validate_target(kind, slot_key, profile_id)
+        item_id = self._target_map(profile_id).get(target)
         return self._item(item_id) if item_id else None
 
     def summary(self, profile_id='mainline-b113'):
+        targets = self.slots.get(profile_id, {})
         lut_total = len(self.lut_slot_keys(profile_id))
         sound_total = len(self.sound_slot_keys(profile_id))
-        lut_custom = sum(1 for k in self.lut_slot_keys(profile_id) if k in self.lut_slots)
-        sound_custom = sum(1 for k in self.sound_slot_keys(profile_id) if k in self.sound_slots)
+        lut_custom = sum(1 for target in targets if target.startswith('LUT/'))
+        sound_custom = sum(1 for target in targets if target.startswith('SHUTTER/'))
         return {
             'lut_custom': lut_custom, 'lut_total': lut_total,
             'sound_custom': sound_custom, 'sound_total': sound_total,
@@ -277,7 +387,7 @@ class Loadout:
     def preview_path(self, item_id):
         item = self._item(item_id)
         if item.kind != 'sound':
-            raise LoadoutError('只有声音背包项可以试听')
+            raise LoadoutError('只有声音文件可以试听')
         return self.asset_path(item)
 
     def import_asset(self, source, kind=None, name=None):
@@ -296,7 +406,7 @@ class Loadout:
                 raise LoadoutError('声音只支持 .WAV')
             _validate_sound(source)
         else:
-            raise LoadoutError('无法根据扩展名判断类型：%s' % source.suffix)
+            raise LoadoutError('不能根据扩展名判断文件类型：%s' % source.suffix)
         name = _validate_name(name or source.stem)
         self.assets.mkdir(parents=True, exist_ok=True)
         item_id = uuid.uuid4().hex[:8]
@@ -326,7 +436,7 @@ class Loadout:
         try:
             if ext == '.wl3':
                 en = ''.join(c if 32 <= ord(c) < 127 else '?' for c in item.name)
-                if not en.strip('?') or '?' in en:
+                if '?' in en or not en.strip('?'):
                     en = 'CUSTOM'
                 blob = lut_convert.make_wl3_named(src, item.name, en[:16])
             else:
@@ -338,14 +448,8 @@ class Loadout:
 
     def resolve_slot_asset(self, kind, slot_key, profile_id='mainline-b113', target_rel=None):
         slot_key = str(slot_key)
-        ext = '.WL3' if profile_id == 'mainline-b113' else '.WL3L'
-        if kind == 'lut':
-            target_rel = target_rel or ('LUT/%s%s' % (slot_key, ext))
-        elif kind == 'sound':
-            target_rel = target_rel or ('SHUTTER/%s.WAV' % slot_key)
-        else:
-            raise LoadoutError('未知槽位类型：%s' % kind)
-        item_id = self._slots(kind).get(slot_key)
+        target_rel = target_rel or self.slot_target(kind, slot_key, profile_id)
+        item_id = self.slots.get(profile_id, {}).get(target_rel)
         if not item_id:
             return ResolvedAsset(None, target_rel, False, '默认')
         item = self._item(item_id)
@@ -357,8 +461,8 @@ class Loadout:
             elif src_ext == want_ext:
                 source = self.asset_path(item)
             else:
-                raise LoadoutError('槽位 %s 需要 %s，背包项是 %s'
-                                   % (slot_key, want_ext, src_ext))
+                raise LoadoutError('槽位 %s 需要 %s，本地文件是 %s'
+                                   % (target_rel, want_ext, src_ext))
         else:
             source = self.asset_path(item)
         return ResolvedAsset(source, target_rel, True, item.name, item)
