@@ -19,11 +19,23 @@ from pathlib import Path
 from . import fontrepack
 
 APP_NAME = 'NextZ5 Toolkit'
-VERSION = '1.4.1'
+VERSION = '1.4.2'
 ROOT_DIR = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent.parent))
 DATA_DIR = ROOT_DIR / 'data'
 DOCS_DIR = ROOT_DIR / 'docs'
 MANIFEST_PATH = ROOT_DIR / 'firmware-manifest.json'
+
+DOC_PATHS = {
+    'FLASH-GUIDE.md': '01-usage/FLASH-GUIDE.md',
+    '使用说明.txt': '01-usage/使用说明.txt',
+    'FAQ.md': '01-usage/FAQ.md',
+    'RISK.md': '02-safety/RISK.md',
+    'RESTORE-STOCK.md': '02-safety/RESTORE-STOCK.md',
+    'SAPP-RESCUE.md': '02-safety/SAPP-RESCUE.md',
+    'CUSTOM_LOADOUT.md': '03-features/CUSTOM_LOADOUT.md',
+    'TECHNICAL.md': '04-development/TECHNICAL.md',
+    'SYNC_STATUS.md': None,
+}
 
 PERIOD = 1 << 24
 HEADER = 0x20
@@ -576,9 +588,11 @@ def write_docs(dest):
     """Copy the offline guides next to the generated files."""
     dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=True)
-    for name in ('RISK.md', 'FLASH-GUIDE.md', 'RESTORE-STOCK.md', 'SAPP-RESCUE.md',
-                 'FAQ.md', 'TECHNICAL.md', 'SYNC_STATUS.md', 'CUSTOM_LOADOUT.md', '使用说明.txt'):
-        source = DOCS_DIR / name
+    for name, rel in DOC_PATHS.items():
+        if rel is None:
+            source = ROOT_DIR / name
+        else:
+            source = DOCS_DIR / rel
         if source.is_file():
             shutil.copyfile(source, dest / name)
 

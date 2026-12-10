@@ -21,10 +21,12 @@ except ImportError:
     winsound = None
 
 APP_TITLE = 'NextZ5 Toolkit'
-RISK = '写入固件或使用生成文件可能造成设备故障。'
-COPYRIGHT = ('本工具代码以 MIT 许可发布。默认 LUT 来自 nextz5-fw 发布（MIT），'
-             '默认快门音效由上游维护者提供并声明为无版权限制；尼康固件与商标归尼康所有，'
-             '本工具不包含或再分发固件。详见 NOTICE.md 与 licenses/。')
+RISK = '固件写入或生成卡模块可能导致设备故障、数据丢失或保修失效。'
+COPYRIGHT = ('本项目代码以 MIT 许可协议发布。默认 LUT 来自 nextz5-fw 发布（MIT）。'
+             '默认快门音效由上游维护者提供，声明为无版权限制。'
+             'Noto Sans CJK 字体按 SIL OFL 1.1 提供。'
+             '尼康固件与商标归尼康所有，本工具不包含或再分发固件。'
+             '完整声明见 NOTICE.md 与 licenses/。')
 
 
 class EventLog(ttk.Frame):
@@ -152,10 +154,12 @@ class App:
         self.root.grid_columnconfigure(0, weight=1)
         self.banner = ttk.Frame(self.root, style='Notice.TFrame', padding=(16, 8))
         self.banner.grid(row=0, column=0, sticky='ew')
-        ttk.Label(self.banner, text='风险提示：' + RISK + '请确认相机电量充足，并备份照片、存储卡和现有 Z5APP.BIN。',
-                  style='Risk.TLabel', wraplength=1000, justify='left').pack(fill='x')
+        ttk.Label(self.banner, text='风险提示：' + RISK +
+                  '操作前请确认相机电量充足，并备份照片、存储卡和现有 Z5APP.BIN。'
+                  '使用本工具的全部后果由使用者承担，开发者不承担任何责任。',
+                  style='Risk.TLabel', wraplength=900, justify='left').pack(fill='x')
         ttk.Label(self.banner, text='版权声明：' + COPYRIGHT,
-                  style='Notice.TLabel', wraplength=1000, justify='left').pack(fill='x', pady=(4, 0))
+                  style='Notice.TLabel', wraplength=900, justify='left').pack(fill='x', pady=(4, 0))
         self.top = ttk.Frame(self.root, style='Top.TFrame', height=theme.TOP_H)
         self.top.grid(row=1, column=0, sticky='ew')
         self.top.grid_propagate(False)
@@ -697,7 +701,8 @@ class App:
             self.logview.add(level, message)
 
     def _open_doc(self, name):
-        path = core.DOCS_DIR / name
+        rel = core.DOC_PATHS.get(name)
+        path = (core.ROOT_DIR / name) if rel is None else (core.DOCS_DIR / rel)
         if path.exists() and os.name == 'nt':
             os.startfile(path)
         else:
