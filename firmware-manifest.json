@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "tool": "NextZ5 Toolkit",
-  "tool_version": "1.1.1",
+  "tool_version": "1.2.0",
   "upstream_repo": "11ly322/nextz5-fw",
   "protocol": {
     "name": "z5-offline-file",
@@ -33,7 +33,28 @@
       "card": {
         "module": "Z5APP.BIN",
         "size": 156296,
-        "sha256": "8ce36dc9308aa23e420b20a0d2cf01ed4144fefa333f33243626cef7e4e65c4e"
+        "sha256": "8ce36dc9308aa23e420b20a0d2cf01ed4144fefa333f33243626cef7e4e65c4e",
+        "slots": {
+          "lut": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9",
+            "10"
+          ],
+          "sound": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ]
+        }
       },
       "restore": {
         "filename": "EG165050.BIN",
@@ -82,7 +103,27 @@
       "card": {
         "module": "Z5APP.BIN",
         "size": 127984,
-        "sha256": "b78336370edb642396f332ad4b080af1545c588aeaecd9eb42ad37545a97a013"
+        "sha256": "b78336370edb642396f332ad4b080af1545c588aeaecd9eb42ad37545a97a013",
+        "slots": {
+          "lut": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8",
+            "9"
+          ],
+          "sound": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5"
+          ]
+        }
       },
       "restore": {
         "filename": "EG165050.BIN",

@@ -10,7 +10,7 @@
 
 ## 0. 与 nextz5-fw 同步
 
-当前工具版本 **v1.1.1**，默认跟随 [nextz5-fw](https://github.com/11ly322/nextz5-fw) 的 **v3.0.0 主线**：
+当前工具版本 **v1.2.0**，默认跟随 [nextz5-fw](https://github.com/11ly322/nextz5-fw) 的 **v3.0.0 主线**：
 
 | 配置 | 固件 | 卡模块 | 说明 |
 | --- | --- | --- | --- |
@@ -76,6 +76,19 @@ python -m z5toolkit build  --source Z_5_0150.bin --out D:\out --profile legacy-1
 - **命令面板**：`Ctrl+K` 模糊搜索；`Ctrl+O` 选固件；`F5` 重新校验；`Ctrl+Enter` 生成；
 - **拖放**：安装 `tkinterdnd2` 后，把 `.bin` 拖进窗口即可；未安装时回退为文件选择；
 - **深浅色**：跟随 Windows 应用主题，右上角可切换。
+
+## 3.1 自定义 LUT / 快门声音（v1.2.0）
+
+“只生成卡上模块”卡片下方有 **自定义 LUT / 快门声音** 展开区，按“槽位 + 背包 + 配装”工作：
+
+- LUT 槽位：主线 `1..10`，历史线 `1..9`，对应 `LUT/<n>.WL3` / `.WL3L`；
+- 声音槽位：`1..5`，对应 `SHUTTER/1..5.WAV`；相机「扩展功能 → 快门声音 → 类型」选同一个编号；
+- 支持导入 `.WL3`、`.WL3L`、`.WAV`；`.cube` 支持纯 3D 表（`LUT_3D_SIZE`，可带 `DOMAIN_MIN/MAX`），带 1D shaper 的 cube 会明确拒绝；
+- 导入时拷贝到 `%APPDATA%\NextZ5Toolkit\custom_assets\`，配装只记录短 id，不存外部绝对路径；
+- 一个背包项可装备到多个 LUT 槽位；「卸下」恢复单个默认，「全部恢复默认」清空槽位但保留背包；
+- 生成前事件流打印 `LUT 自定义 n/10，声音 自定义 n/5`；不选自定义时行为与 v1.1.1 相同。
+
+没有启动本地网页服务；仍为原生 Tkinter。细节见 [docs/CUSTOM_LOADOUT.md](docs/CUSTOM_LOADOUT.md)。
 
 ## 4. 输出结构
 

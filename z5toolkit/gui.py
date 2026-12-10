@@ -13,9 +13,14 @@ import sys
 import threading
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 
-from . import core
+from . import core, loadout as loadout_mod
+
+try:
+    import winsound
+except ImportError:  # non-Windows source runs
+    winsound = None
 
 try:  # optional native Tk drag-and-drop extension
     from tkinterdnd2 import DND_FILES, TkinterDnD
@@ -225,6 +230,209 @@ class Palette(tk.Toplevel):
         self.app.root.after(10, func)
 
 
+class LoadoutPanel(ttk.Frame):
+    """Inventory + equipment slots inside the card-generation card."""
+
+    def __init__(self, parent, app):
+        super().__init__(parent, style='Card.TFrame', padding=(12, 10))
+        self.app = app
+        self.loadout = app.loadout
+        self.profile_id = app.profile_id
+        self.slots = []
+        self.inventory_rows = []
+        c = app.colors
+        self.columnconfigure(0, weight=1)
+        self.columnconfigure(1, weight=1)
+        ttk.Label(self, text='不选则使用内置资源，选了则替换对应槽位。\n'
+                            '声音槽位 1..5 对应相机“快门声音”类型 1..5；LUT 槽位随当前配置。',
+                  style='CardMuted.TLabel').grid(row=0, column=0, columnspan=2, sticky='w', pady=(0, 8))
+        self.summary_label = ttk.Label(self, text='', style='CardMuted.TLabel')
+        self.summary_label.grid(row=0, column=1, sticky='e', pady=(0, 8))
+
+        left = ttk.Frame(self, style='Card.TFrame')
+        right = ttk.Frame(self, style='Card.TFrame')
+        left.grid(row=1, column=0, sticky='nsew', padx=(0, 10))
+        right.grid(row=1, column=1, sticky='nsew')
+        ttk.Label(left, text='槽位', style='CardTitle.TLabel').pack(anchor='w')
+        ttk.Label(right, text='背包', style='CardTitle.TLabel').pack(anchor='w')
+
+        slot_frame = ttk.Frame(left, style='Card.TFrame')
+        slot_frame.pack(fill='both', expand=True, pady=(4, 6))
+        self.slot_list = tk.Listbox(slot_frame, height=15, exportselection=False, relief='flat',
+                                    borderwidth=0, font=('Microsoft YaHei UI', 9),
+                                    bg=c['log_bg'], fg=c['text'],
+                                    selectbackground=c['accent'], selectforeground=c['accent_text'])
+        slot_scroll = ttk.Scrollbar(slot_frame, orient='vertical', command=self.slot_list.yview)
+        self.slot_list.configure(yscrollcommand=slot_scroll.set)
+        self.slot_list.pack(side='left', fill='both', expand=True)
+        slot_scroll.pack(side='right', fill='y')
+
+        inv_frame = ttk.Frame(right, style='Card.TFrame')
+        inv_frame.pack(fill='both', expand=True, pady=(4, 6))
+        self.inv_list = tk.Listbox(inv_frame, height=15, exportselection=False, relief='flat',
+                                   borderwidth=0, font=('Microsoft YaHei UI', 9),
+                                   bg=c['log_bg'], fg=c['text'],
+                                   selectbackground=c['accent'], selectforeground=c['accent_text'])
+        inv_scroll = ttk.Scrollbar(inv_frame, orient='vertical', command=self.inv_list.yview)
+        self.inv_list.configure(yscrollcommand=inv_scroll.set)
+        self.inv_list.pack(side='left', fill='both', expand=True)
+        inv_scroll.pack(side='right', fill='y')
+        self.inv_list.bind('<Double-Button-1>', lambda _e: self._equip())
+
+        slot_btns = ttk.Frame(left, style='Card.TFrame')
+        slot_btns.pack(fill='x')
+        ttk.Button(slot_btns, text='卸下（恢复默认）', style='Ghost.TButton',
+                   command=self._unequip).pack(side='left')
+        ttk.Button(slot_btns, text='全部恢复默认', style='Ghost.TButton',
+                   command=self._reset).pack(side='right')
+        inv_btns = ttk.Frame(right, style='Card.TFrame')
+        inv_btns.pack(fill='x')
+        ttk.Button(inv_btns, text='导入到背包…', style='Ghost.TButton',
+                   command=self._import).pack(side='left')
+        ttk.Button(inv_btns, text='装备到选中槽位', style='Accent.TButton',
+                   command=self._equip).pack(side='left', padx=6)
+        ttk.Button(inv_btns, text='试听', style='Ghost.TButton',
+                   command=self._preview).pack(side='left')
+        self.refresh()
+
+    def refresh(self):
+        self._refresh_slots()
+        self._refresh_inventory()
+        if self.loadout:
+            self.summary_label.configure(text=self.loadout.summary(self.profile_id)['text'])
+
+    def _refresh_slots(self):
+        selected = self.slot_list.curselection()
+        self.slot_list.delete(0, 'end')
+        self.slots = []
+        for key in loadout_mod.Loadout.lut_slot_keys(self.profile_id):
+            self.slots.append(('lut', key))
+            item = self.loadout.equipped('lut', key)
+            self.slot_list.insert('end', 'LUT %-2s  ·  %s' % (key, item.name if item else '默认'))
+        for key in loadout_mod.Loadout.sound_slot_keys(self.profile_id):
+            self.slots.append(('sound', key))
+            item = self.loadout.equipped('sound', key)
+            self.slot_list.insert('end', '声音 %-2s  ·  %s' % (key, item.name if item else '默认'))
+        if selected and selected[0] < self.slot_list.size():
+            self.slot_list.selection_set(selected[0])
+
+    def _refresh_inventory(self):
+        selected = self.inv_list.curselection()
+        old_id = self.inventory_rows[selected[0]][0] if selected and selected[0] < len(self.inventory_rows) else None
+        self.inv_list.delete(0, 'end')
+        self.inventory_rows = []
+        for item in self.loadout.inventory:
+            self.inventory_rows.append(item)
+            kind = 'LUT' if item.kind == 'lut' else '声音'
+            self.inv_list.insert('end', '%s | %s' % (kind, item.name))
+        if old_id:
+            for i, item in enumerate(self.inventory_rows):
+                if item.id == old_id:
+                    self.inv_list.selection_set(i)
+                    break
+
+    def _selected_slot(self):
+        cur = self.slot_list.curselection()
+        if not cur:
+            messagebox.showinfo('自定义装备', '先在左侧选择一个槽位。', parent=self)
+            return None
+        return self.slots[cur[0]]
+
+    def _selected_item(self):
+        cur = self.inv_list.curselection()
+        if not cur:
+            messagebox.showinfo('自定义装备', '先在右侧选择一个背包项。', parent=self)
+            return None
+        return self.inventory_rows[cur[0]]
+
+    def _import(self):
+        path = filedialog.askopenfilename(
+            title='导入自定义 LUT 或快门声音',
+            filetypes=[('LUT / 声音', '*.WL3 *.WL3L *.cube *.WAV'),
+                       ('LUT', '*.WL3 *.WL3L *.cube'), ('WAV', '*.WAV'), ('所有文件', '*.*')])
+        if not path:
+            return
+        stem = Path(path).stem
+        name = simpledialog.askstring('命名', '背包里显示的名称：', initialvalue=stem, parent=self)
+        if name is None:
+            return
+        try:
+            item = self.loadout.import_asset(path, name=name)
+        except (loadout_mod.LoadoutError, OSError) as e:
+            messagebox.showerror('导入失败', str(e), parent=self)
+            self.app._log.add('导入失败：%s' % e, 'err')
+            return
+        self.refresh()
+        self.app._log.add('背包已导入 %s：%s' % ('LUT' if item.kind == 'lut' else '声音', item.name), 'ok')
+
+    def _equip(self):
+        slot = self._selected_slot()
+        item = self._selected_item()
+        if not slot or not item:
+            return
+        kind, key = slot
+        if item.kind != kind:
+            messagebox.showerror('装备失败', '背包项类型和槽位不匹配。', parent=self)
+            return
+        try:
+            self.loadout.equip(kind, key, item.id, self.profile_id)
+        except loadout_mod.LoadoutError as e:
+            messagebox.showerror('装备失败', str(e), parent=self)
+            self.app._log.add('装备失败：%s' % e, 'err')
+            return
+        self.refresh()
+        label = 'LUT' if kind == 'lut' else '声音'
+        self.app._log.add('槽位 %s %s 已装备 %s' % (label, key, item.name), 'ok')
+        if kind == 'sound':
+            self.app._log.add('提示：相机 扩展功能 → 快门声音 → 类型选 %s' % key, 'info')
+
+    def _unequip(self):
+        slot = self._selected_slot()
+        if not slot:
+            return
+        kind, key = slot
+        try:
+            self.loadout.unequip(kind, key)
+        except loadout_mod.LoadoutError as e:
+            messagebox.showinfo('卸下', str(e), parent=self)
+            return
+        self.refresh()
+        label = 'LUT' if kind == 'lut' else '声音'
+        self.app._log.add('槽位 %s %s 已恢复默认' % (label, key), 'info')
+
+    def _preview(self):
+        item = self._selected_item()
+        if not item:
+            return
+        if item.kind != 'sound':
+            messagebox.showinfo('试听', '只有声音背包项可以试听。', parent=self)
+            return
+        if winsound is None:
+            messagebox.showerror('试听', '当前系统不支持 winsound。', parent=self)
+            return
+        try:
+            winsound.PlaySound(str(self.loadout.preview_path(item.id)), winsound.SND_FILENAME)
+        except (OSError, RuntimeError) as e:
+            messagebox.showerror('试听失败', str(e), parent=self)
+
+    def _reset(self):
+        if not messagebox.askyesno('恢复默认', '清空所有 LUT/声音槽位？背包不会删除。', parent=self):
+            return
+        self.loadout.reset_slots()
+        self.refresh()
+        self.app._log.add('所有自定义槽位已恢复默认', 'info')
+
+    def set_profile(self, profile_id):
+        self.profile_id = profile_id
+        self.refresh()
+
+    def apply_theme(self):
+        c = self.app.colors
+        for box in (self.slot_list, self.inv_list):
+            box.configure(bg=c['log_bg'], fg=c['text'],
+                          selectbackground=c['accent'], selectforeground=c['accent_text'])
+
+
 class App:
     def __init__(self, root):
         self.root = root
@@ -244,12 +452,22 @@ class App:
         self.profiles = core.list_profiles()
         self.profile_id = self.profiles[0]['id']
         self.profile_vars = {}
+        self.loadout = None
+        self.loadout_error = None
+        try:
+            self.loadout = loadout_mod.Loadout()
+        except loadout_mod.LoadoutError as e:
+            self.loadout_error = str(e)
         self._style()
         self._build_ui()
         self._bind_keys()
         self._apply_theme()
         self._log.add('就绪。' + RISK_LINE, 'warn')
         self._log.add('当前配置：%s' % core.get_profile(self.profile_id)['label'], 'info')
+        if self.loadout_error:
+            self._log.add('自定义配装未加载：%s' % self.loadout_error, 'err')
+        else:
+            self._log.add('自定义配装：%s' % self.loadout.path, 'info')
         self.root.protocol('WM_DELETE_WINDOW', self._close)
         self.root.after(100, self._poll_check)
         self.root.after(300, self._update_disk)
@@ -322,6 +540,8 @@ class App:
             self.params.configure(style='Panel.TFrame')
         if hasattr(self, 'bottom'):
             self.bottom.configure(style='Panel.TFrame')
+        if getattr(self, 'loadout_panel', None):
+            self.loadout_panel.apply_theme()
         self._update_profile_chips()
 
     # ---------------- layout ----------------
@@ -403,6 +623,17 @@ class App:
             self.ops, '刷回原厂', '只重写 MAIN，生成 EG165050.BIN；不要用尼康官网整包。',
             '生成回原厂文件', self._do_restore)
         self.card_restore.grid(row=3, column=0, sticky='ew')
+        self.loadout_toggle = ttk.Button(
+            self.ops, text='自定义 LUT / 快门声音  ▾', style='Ghost.TButton',
+            command=self._toggle_loadout)
+        self.loadout_toggle.grid(row=4, column=0, sticky='ew', pady=(10, 0))
+        self.loadout_panel = LoadoutPanel(self.ops, self) if self.loadout else None
+        if self.loadout_panel:
+            self.loadout_panel.grid(row=5, column=0, sticky='ew', pady=(8, 0))
+            self.loadout_panel.grid_remove()
+        else:
+            ttk.Label(self.ops, text='自定义配装不可用：' + (self.loadout_error or '未知错误'),
+                      style='Muted.TLabel', wraplength=520).grid(row=5, column=0, sticky='w')
 
         self._build_params()
 
@@ -506,8 +737,21 @@ class App:
         self.profile_pill.set('配置：' + profile['label'], 'accent')
         self.target_pill.set('目标：待校验', 'muted')
         self._update_profile_chips()
+        if getattr(self, 'loadout_panel', None):
+            self.loadout_panel.set_profile(pid)
         self._log.add('切换配置：%s' % profile['label'], 'info')
         self._check_source(force=True)
+
+    def _toggle_loadout(self):
+        if not getattr(self, 'loadout_panel', None):
+            self._log.add('自定义配装不可用：%s' % (self.loadout_error or '未知错误'), 'err')
+            return
+        if self.loadout_panel.winfo_manager():
+            self.loadout_panel.grid_remove()
+            self.loadout_toggle.configure(text='自定义 LUT / 快门声音  ▾')
+        else:
+            self.loadout_panel.grid()
+            self.loadout_toggle.configure(text='自定义 LUT / 快门声音  ▴')
 
     def _profile_changed(self):
         for pid, var in self.profile_vars.items():
@@ -648,8 +892,11 @@ class App:
             return
         source = self.source_var.get().strip()
         pid = self.profile_id
+        if self.loadout:
+            self._log.add('配装：' + self.loadout.summary(pid)['text'], 'info')
         self._start_task('生成固件 + 卡', lambda log: core.build_all(
-            source, out, self.opt_lut.get(), self.opt_np3.get(), self.opt_sounds.get(), log, pid),
+            source, out, self.opt_lut.get(), self.opt_np3.get(), self.opt_sounds.get(), log, pid,
+            loadout=self.loadout),
             self._build_done)
 
     def _build_done(self, result, error):
@@ -667,8 +914,11 @@ class App:
             self._log.add('请选择输出位置。', 'warn')
             return
         pid = self.profile_id
+        if self.loadout:
+            self._log.add('配装：' + self.loadout.summary(pid)['text'], 'info')
         self._start_task('生成卡上模块', lambda log: core.build_card_only(
-            out, self.opt_lut.get(), self.opt_np3.get(), self.opt_sounds.get(), log, pid),
+            out, self.opt_lut.get(), self.opt_np3.get(), self.opt_sounds.get(), log, pid,
+            loadout=self.loadout),
             self._card_done)
 
     def _card_done(self, result, error):

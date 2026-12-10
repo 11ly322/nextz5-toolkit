@@ -19,7 +19,7 @@ from pathlib import Path
 from . import fontrepack
 
 APP_NAME = 'NextZ5 Toolkit'
-VERSION = '1.1.1'
+VERSION = '1.2.0'
 ROOT_DIR = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parent.parent))
 DATA_DIR = ROOT_DIR / 'data'
 DOCS_DIR = ROOT_DIR / 'docs'
@@ -166,6 +166,26 @@ def validate_profile(manifest, profile_id=None):
         module = files['Z5APP.BIN']
         if module['size'] != card['module_size'] or module['sha256'] != card['module_sha256']:
             raise ToolkitError('卡模块尺寸/哈希与 files 不一致：%s' % where)
+
+    slots = card.get('slots')
+    if slots is not None:
+        if not isinstance(slots, dict):
+            raise ToolkitError('清单 card.slots 不是对象：%s' % where)
+        for kind, prefix, suffix in (('lut', 'LUT/', None), ('sound', 'SHUTTER/', '.WAV')):
+            keys = slots.get(kind)
+            if not isinstance(keys, list) or not keys:
+                raise ToolkitError('清单 card.slots.%s 不是数组：%s' % (kind, where))
+            for key in keys:
+                key = str(key)
+                if not key.isdigit() or int(key) < 1:
+                    raise ToolkitError('清单槽位不是正整数：%s.%s' % (kind, key))
+                if kind == 'lut':
+                    matches = [rel for rel in files if rel.startswith(prefix) and
+                               Path(rel).stem == key]
+                else:
+                    matches = [rel for rel in files if rel == prefix + key + suffix]
+                if not matches:
+                    raise ToolkitError('清单槽位没有对应卡文件：%s %s' % (kind, key))
 
     if 'font_repack' in manifest:
         font = manifest['font_repack']
@@ -488,8 +508,13 @@ def card_selection(include_lut=True, include_np3=True, include_sounds=True, prof
 
 
 def write_card(dest, include_lut=True, include_np3=True, include_sounds=True, log=None,
-               profile_id=None):
-    """Copy the verified card payload, add Z5LOG placeholders and checksums."""
+               profile_id=None, loadout=None):
+    """Copy the verified card payload, add Z5LOG placeholders and checksums.
+
+    loadout is optional and duck-typed: it must provide summary(profile_id) and
+    resolve_slot_asset(kind, slot, profile_id, target_rel).  Built-in resources
+    are still hash-checked; custom resources are validated by loadout.py.
+    """
     profile = get_profile(profile_id)
     manifest = load_manifest(profile['id'])
     data_dir = profile_data_dir(profile['id'])
@@ -499,6 +524,25 @@ def write_card(dest, include_lut=True, include_np3=True, include_sounds=True, lo
     selected = card_selection(include_lut, include_np3, include_sounds, profile['id'])
     for rel in selected:
         info = files[rel]
+        rel_path = Path(rel)
+        kind = slot = None
+        if rel.startswith('LUT/') and rel_path.suffix.upper() in ('.WL3', '.WL3L'):
+            kind, slot = 'lut', rel_path.stem
+        elif rel.startswith('SHUTTER/') and rel_path.suffix.upper() == '.WAV':
+            kind, slot = 'sound', rel_path.stem
+        if loadout and kind:
+            resolved = loadout.resolve_slot_asset(kind, slot, profile['id'], rel)
+            if resolved.custom:
+                try:
+                    data = resolved.source.read_bytes()
+                except OSError as e:
+                    raise ToolkitError('读取自定义资源失败：%s（%s）' % (resolved.name, e))
+                target = card / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+                if log:
+                    log('  自定义 %s' % rel)
+                continue
         source = data_dir / 'card' / rel
         try:
             data = source.read_bytes()
@@ -533,7 +577,7 @@ def write_docs(dest):
     dest = Path(dest)
     dest.mkdir(parents=True, exist_ok=True)
     for name in ('RISK.md', 'FLASH-GUIDE.md', 'RESTORE-STOCK.md', 'SAPP-RESCUE.md',
-                 'FAQ.md', 'TECHNICAL.md', 'SYNC_STATUS.md', '使用说明.txt'):
+                 'FAQ.md', 'TECHNICAL.md', 'SYNC_STATUS.md', 'CUSTOM_LOADOUT.md', '使用说明.txt'):
         source = DOCS_DIR / name
         if source.is_file():
             shutil.copyfile(source, dest / name)
@@ -558,7 +602,7 @@ def _guide_text(profile_id=None):
 
 
 def build_all(source, output_parent, include_lut=True, include_np3=True, include_sounds=True,
-              log=None, profile_id=None):
+              log=None, profile_id=None, loadout=None):
     """One-shot build for one profile: firmware + restore + card folder."""
     log = log or (lambda text: None)
     profile = get_profile(profile_id)
@@ -566,6 +610,8 @@ def build_all(source, output_parent, include_lut=True, include_np3=True, include
     data_dir = profile_data_dir(profile['id'])
     raw = Path(source).read_bytes()
     log('配置：%s' % profile['label'])
+    if loadout:
+        log('配装：%s' % loadout.summary(profile['id'])['text'])
     log('校验原厂固件包……')
     stock_main, modules, body = extract_stock_main(raw, manifest)
     log('  MAIN SHA-256 %s' % sha256(stock_main))
@@ -587,7 +633,8 @@ def build_all(source, output_parent, include_lut=True, include_np3=True, include
     (out / 'restore').mkdir()
     (out / 'restore' / manifest['restore']['filename']).write_bytes(restore)
     log('生成卡上文件……')
-    write_card(out / 'card', include_lut, include_np3, include_sounds, log, profile['id'])
+    write_card(out / 'card', include_lut, include_np3, include_sounds, log, profile['id'],
+               loadout=loadout)
     write_docs(out / 'docs')
     (out / (manifest['target']['filename'] + '.sha256')).write_text(
         '%s  %s\r\n' % (sha256(patched), manifest['target']['filename']), encoding='ascii', newline='')
@@ -616,10 +663,12 @@ def build_all(source, output_parent, include_lut=True, include_np3=True, include
 
 
 def build_card_only(output_parent, include_lut=True, include_np3=True, include_sounds=True,
-                    log=None, profile_id=None):
+                    log=None, profile_id=None, loadout=None):
     profile = get_profile(profile_id)
+    if log and loadout:
+        log('配装：%s' % loadout.summary(profile['id'])['text'])
     out = new_output_dir(output_parent, 'NextZ5-%s-card' % profile['id'])
-    write_card(out, include_lut, include_np3, include_sounds, log, profile['id'])
+    write_card(out, include_lut, include_np3, include_sounds, log, profile['id'], loadout=loadout)
     write_docs(out / 'docs')
     guide = _guide_text(profile['id']).replace('\r\n', '\n').replace('\n', '\r\n')
     (out / '使用说明.txt').write_text(guide, encoding='utf-8-sig', newline='')

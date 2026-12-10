@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import core
+from . import core, loadout as loadout_mod
 
 
 def _print(text=''):
@@ -100,10 +100,18 @@ def _log(text):
     _print(text)
 
 
+def _get_loadout():
+    try:
+        return loadout_mod.Loadout()
+    except loadout_mod.LoadoutError as e:
+        _print('! 自定义配装未加载：%s（本次按内置资源生成）' % e)
+        return None
+
+
 def cmd_build(args):
     try:
         out = core.build_all(args.source, args.out, not args.no_lut, not args.no_np3,
-                             not args.no_sounds, _log, args.profile)
+                             not args.no_sounds, _log, args.profile, loadout=_get_loadout())
     except core.ToolkitError as e:
         return _fail(e)
     _print('输出：%s' % out)
@@ -113,7 +121,7 @@ def cmd_build(args):
 def cmd_card(args):
     try:
         out = core.build_card_only(args.out, not args.no_lut, not args.no_np3,
-                                   not args.no_sounds, _log, args.profile)
+                                   not args.no_sounds, _log, args.profile, loadout=_get_loadout())
     except core.ToolkitError as e:
         return _fail(e)
     _print('输出：%s' % out)

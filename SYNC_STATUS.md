@@ -4,7 +4,7 @@
 
 - 上游：<https://github.com/11ly322/nextz5-fw>
 - 工具：<https://github.com/11ly322/nextz5-toolkit>
-- 当前工具版本：v1.1.1
+- 当前工具版本：v1.2.0
 - 当前上游基线：v3.0.0（主线 B113 / B108，卡模块 p3k）
 - 同步方式：`firmware-manifest.json` 的 `profiles[]` + `data/<profile>/` 数据包
 
@@ -16,6 +16,7 @@
 | 卡模块 p3k（156,296 B / `8ce36dc9…`） | 支持 | **已同步** | `data/mainline/card/Z5APP.BIN`，逐字节校验 | P0 |
 | 回原厂 `EG165050.BIN`（只含 MAIN） | 支持 | **已同步（候选）** | 本机生成，尺寸/哈希固定；未实机验证 | P0 |
 | 3D LUT 成片 + 取景预览 | 支持 | **随 p3k 覆盖** | 卡文件 `LUT/1..10.WL3` | P0 |
+| 自定义 LUT/声音配装 | 卡文件槽位 | **v1.2.0 支持** | 背包/槽位/loadout.json；主线 10 LUT、历史 9；声音 1..5；`.cube` 3D 子集 | P1 |
 | 柔焦（白柔/黑柔） | 支持 | **随 p3k 覆盖** | 不额外生成固件补丁 | P0 |
 | 人像美颜磨皮 | 支持 | **随 p3k 覆盖** | 不额外生成固件补丁 | P1 |
 | 照片 i 菜单第 2 页 | 支持 | **随 p3k 覆盖** | 上游 B113 LUT 双排条仍 `camera_verified: false` | P1 |
@@ -73,3 +74,11 @@
 - 校验 `restore.size == stock.main_size + appends_size`、`target.size`、`layout.payload_size` 和追加区对齐；
 - 新增 4 个反向单测，测试总数 11 → 15；
 - 不改变主线/历史线生成结果和固件/模块哈希。
+
+## 7. v1.2.0 功能记录
+
+- 新增 `loadout.py`：背包、LUT/声音槽位、`loadout.json`、导入/装备/卸下/恢复默认；
+- 新增 `lut_convert.py`：17³ WL3L、Z5NM/Z5TH 包装、3D `.cube` 转换；
+- GUI 在“只生成卡上模块”卡片下增加双栏配装面板，含试听与事件流日志；
+- 声音 5 槽位；LUT 主线 10/历史 9；不选槽位时完全沿用内置资源；
+- 新增 10 个测试，测试总数 25；未改卡模块结构/固件协议。

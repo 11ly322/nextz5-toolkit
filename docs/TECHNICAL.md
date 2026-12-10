@@ -1,6 +1,6 @@
 # 技术说明
 
-本文说明 NextZ5 Toolkit v1.1.1 的两套配置、补丁数据和构建流程。所有数字都在 `firmware-manifest.json` 与 `data/<profile>/patches.json` 中固定。
+本文说明 NextZ5 Toolkit v1.2.0 的两套配置、补丁数据和构建流程。所有数字都在 `firmware-manifest.json` 与 `data/<profile>/patches.json` 中固定。
 
 ## 1. 输入：官方整包
 
@@ -80,8 +80,17 @@ XOR 掩码：`plain[i] = cipher[i] ^ T1[i&0xFF] ^ T2[(i>>8)&0xFF] ^ T3[(i>>16)&0
 - 不提供 SAPP 二进制；只给流程链接；
 - 生成后的固件含尼康代码，不要公开分发。
 
-## 9. 参考
+## 9. 自定义 LUT / 声音
+
+- 纯 Python `z5toolkit/loadout.py` 管理 `%APPDATA%\NextZ5Toolkit\loadout.json` 与 `custom_assets/`；
+- `inventory` 只存 `custom_assets/` 文件名，槽位只存短 id；
+- 主线 LUT 槽 1..10、历史线 1..9；声音槽 1..5，对应相机类型 1..5；
+- `.WL3` / `.WL3L` 原生导入；`.cube` 纯 3D 表转 17³，再按配置包装成 `.WL3` 或 `.WL3L`；
+- `core.write_card(..., loadout=...)` 只替换目标槽位文件，不改 `Z5APP.BIN` / `MENU.DAT` / 固件协议；
+- 未装备的槽位继续使用内置资源并做原哈希校验。
+
+## 10. 参考
 
 - `11ly322/nextz5-fw`：主线 B113、p3k、LUT/NP3、回原厂实测；
-- `WonderLantern/wonder-lantern-z5`：B113 源码、字体重排（MIT）；
+- `WonderLantern/wonder-lantern-z5`：B113 源码、字体重排、WL3 包装/`.cube` 转换（MIT）；
 - `youyli03/z5mod`：卡模块加载器/SDK（MIT）。

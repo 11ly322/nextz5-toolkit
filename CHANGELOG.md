@@ -1,5 +1,18 @@
 # Changelog
 
+## v1.2.0 — 2026-12-10
+
+自定义 LUT / 快门声音“背包 + 槽位 + 配装”。
+
+- 新增 `z5toolkit/loadout.py`：`loadout.json`、`inventory`、`lut_slots`、`sound_slots`、导入/装备/卸下/恢复默认/解析；
+- 新增 `z5toolkit/lut_convert.py`：纯 Python 的 17³ WL3L、Z5NM/Z5TH 包装与 3D `.cube` 转换；
+- GUI“只生成卡上模块”卡片下新增双栏配装面板：槽位、背包、导入、装备、卸下、试听、日志；
+- 声音 5 个槽位，对应相机“快门声音”类型 1..5；LUT 主线 10 槽、历史线 9 槽；
+- `core.write_card()` 接受可选 `loadout`，按槽位替换 `LUT/<n>.WL3(L)` / `SHUTTER/<n>.WAV`；不选则完全沿用内置资源；
+- 新增 `card.slots` 元数据与 `SYNC_STATUS` 状态；
+- 新增 10 个 loadout/转换测试，测试总数 25；
+- 未改卡模块内部结构、`MENU.DAT` 和固件协议。
+
 ## v1.1.1 — 2026-12-10
 
 维护提交，不改变生成结果。
