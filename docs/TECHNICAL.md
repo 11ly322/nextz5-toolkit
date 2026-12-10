@@ -1,6 +1,6 @@
 # 技术说明
 
-本文说明 NextZ5 Toolkit v1.2.1 的两套配置、补丁数据和构建流程。所有数字都在 `firmware-manifest.json` 与 `data/<profile>/patches.json` 中固定。
+本文说明 NextZ5 Toolkit v1.3.0 的两套配置、补丁数据和构建流程。所有数字都在 `firmware-manifest.json` 与 `data/<profile>/patches.json` 中固定。
 
 ## 1. 输入：官方整包
 
@@ -94,3 +94,11 @@ XOR 掩码：`plain[i] = cipher[i] ^ T1[i&0xFF] ^ T2[(i>>8)&0xFF] ^ T3[(i>>16)&0
 - `11ly322/nextz5-fw`：主线 B113、p3k、LUT/NP3、回原厂实测；
 - `WonderLantern/wonder-lantern-z5`：B113 源码、字体重排、WL3 包装/`.cube` 转换（MIT）；
 - `youyli03/z5mod`：卡模块加载器/SDK（MIT）。
+
+## 11. 界面与依赖
+
+- 原生 CustomTkinter 6；无 HTML/本地 HTTP 服务；
+- 	heme.py 集中调色板、字体、间距和 DPI；
+- 启动时启用 Windows DPI 感知并设置 Tk scaling；
+- 主流程只有一个强调色主按钮，次级操作放在折叠区；
+- 事件流格式为 [HH:MM:SS] INFO/OK/WARN/ERR  内容。

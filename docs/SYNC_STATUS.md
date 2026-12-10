@@ -4,7 +4,7 @@
 
 - 上游：<https://github.com/11ly322/nextz5-fw>
 - 工具：<https://github.com/11ly322/nextz5-toolkit>
-- 当前工具版本：v1.2.1
+- 当前工具版本：v1.3.0
 - 当前上游基线：v3.0.0（主线 B113 / B108，卡模块 p3k）
 - 同步方式：`firmware-manifest.json` 的 `profiles[]` + `data/<profile>/` 数据包
 
@@ -88,3 +88,9 @@
 - 修复配装面板刷新时把 `InventoryItem` 当元组下标访问，导致导入后装备/卸下刷新报 `TypeError`；
 - 新增 GUI 装备/卸下/恢复默认冒烟验证；
 - 不改变配装数据格式、生成结果和资源槽位。
+
+## 9. v1.3.0 界面记录
+
+- 引入 CustomTkinter，新增 	heme.py；生成/配装行为未改；
+- 三区布局、单主操作、折叠次级操作、步骤指示、事件流格式统一；
+- 深色/浅色、DPI/字体、危险操作确认。

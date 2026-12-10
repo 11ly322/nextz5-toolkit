@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Native Tkinter GUI for NextZ5 Toolkit.
+"""Native CustomTkinter UI for NextZ5 Toolkit.
 
-Three-zone layout: status band, context-sensitive operation cards + parameter
-panel, event timeline.  No local HTTP server, no browser, no HTML.
+Three zones: status band, one context-sensitive main card, fixed event log.
+No web server, no browser, no HTML.  Business logic stays in core.py/loadout.py.
 """
 from __future__ import annotations
 
@@ -13,16 +13,18 @@ import sys
 import threading
 import tkinter as tk
 from pathlib import Path
-from tkinter import filedialog, messagebox, simpledialog, ttk
+from tkinter import filedialog, messagebox, simpledialog
 
-from . import core, loadout as loadout_mod
+import customtkinter as ctk
+
+from . import core, loadout as loadout_mod, theme
 
 try:
     import winsound
-except ImportError:  # non-Windows source runs
+except ImportError:
     winsound = None
 
-try:  # optional native Tk drag-and-drop extension
+try:
     from tkinterdnd2 import DND_FILES, TkinterDnD
     _DND = True
 except Exception:  # noqa: BLE001
@@ -31,339 +33,225 @@ except Exception:  # noqa: BLE001
     _DND = False
 
 APP_TITLE = 'NextZ5 Toolkit'
-RISK_LINE = '实验性工具 · 刷机有风险 · 只在自备 Z 5 上操作'
-
-THEMES = {
-    'light': {
-        'bg': '#f3f5f9', 'panel': '#ffffff', 'card': '#ffffff', 'card_hover': '#f8fafc',
-        'text': '#172033', 'muted': '#667085', 'line': '#e2e8f0', 'accent': '#2563eb',
-        'accent_hover': '#1d4ed8', 'accent_text': '#ffffff', 'ok': '#15803d',
-        'warn': '#b45309', 'err': '#b91c1c', 'log_bg': '#fbfcfe', 'chip': '#eef2ff',
-        'chip_on': '#dbeafe', 'progress': '#2563eb', 'trough': '#e2e8f0',
-    },
-    'dark': {
-        'bg': '#0e141c', 'panel': '#151d28', 'card': '#1a2432', 'card_hover': '#202c3d',
-        'text': '#e6edf7', 'muted': '#93a4ba', 'line': '#2a394c', 'accent': '#5b9dff',
-        'accent_hover': '#78b1ff', 'accent_text': '#08111d', 'ok': '#4ade80',
-        'warn': '#fbbf24', 'err': '#f87171', 'log_bg': '#0b1119', 'chip': '#1e2b3d',
-        'chip_on': '#243b5c', 'progress': '#5b9dff', 'trough': '#223044',
-    },
-}
+RISK_LINE = '写入固件有风险。只在自备 Z 5 上操作，并先阅读风险说明。'
 
 
-def system_theme():
-    if os.name != 'nt':
-        return 'dark'
-    try:
-        import winreg
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
-                            r'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize') as key:
-            value, _ = winreg.QueryValueEx(key, 'AppsUseLightTheme')
-            return 'light' if value else 'dark'
-    except OSError:
-        return 'light'
-
-
-def open_path(path):
-    path = str(path)
-    try:
-        if os.name == 'nt':
-            os.startfile(path)  # noqa: S606 - opening a local file/folder is intended
-        elif sys.platform == 'darwin':
-            os.system('open "%s"' % path)
-        else:
-            os.system('xdg-open "%s"' % path)
-    except OSError:
-        pass
-
-
-def read_doc(name, fallback=''):
-    try:
-        return (core.DOCS_DIR / name).read_text(encoding='utf-8-sig')
-    except OSError:
-        return fallback
-
-
-class Pill(tk.Label):
-    def __init__(self, parent, text, tone='muted'):
-        super().__init__(parent, text=text, anchor='w', padx=10, pady=4,
-                         font=('Microsoft YaHei UI', 9))
-        self.tone = tone
-        self.refresh()
-
-    def set(self, text, tone=None):
-        self.configure(text=text)
-        if tone:
-            self.tone = tone
-        self.refresh()
-
-    def refresh(self):
-        c = THEMES[getattr(self.winfo_toplevel(), 'theme_name', 'light')]
-        bg = {'ok': c['ok'], 'warn': c['warn'], 'err': c['err'],
-              'accent': c['accent'], 'muted': c['chip']}.get(self.tone, c['chip'])
-        fg = c['accent_text'] if self.tone in ('ok', 'warn', 'err', 'accent') else c['text']
-        self.configure(bg=bg, fg=fg)
-
-
-class EventLog(ttk.Frame):
+class EventLog(ctk.CTkFrame):
     def __init__(self, parent):
-        super().__init__(parent, style='TFrame')
-        head = ttk.Frame(self, style='TFrame')
-        head.pack(fill='x')
-        ttk.Label(head, text='事件流', style='Section.TLabel').pack(side='left')
-        ttk.Button(head, text='清空', style='Ghost.TButton', command=self.clear).pack(side='right')
+        super().__init__(parent, fg_color='transparent', corner_radius=0)
         self.text = tk.Text(self, height=7, wrap='word', relief='flat', borderwidth=0,
-                            font=('Consolas', 9), padx=10, pady=6)
-        scroll = ttk.Scrollbar(self, orient='vertical', command=self.text.yview)
-        self.text.configure(yscrollcommand=scroll.set, state='disabled')
+                            highlightthickness=0, font=('Consolas', 9), padx=10, pady=6)
+        self.scroll = ctk.CTkScrollbar(self, command=self.text.yview)
+        self.text.configure(yscrollcommand=self.scroll.set)
         self.text.pack(side='left', fill='both', expand=True)
-        scroll.pack(side='right', fill='y')
+        self.scroll.pack(side='right', fill='y')
         self._tags()
-
-    def _tags(self):
-        c = THEMES[getattr(self.winfo_toplevel(), 'theme_name', 'light')]
-        self.text.configure(bg=c['log_bg'], fg=c['text'], insertbackground=c['text'])
-        self.text.tag_configure('time', foreground=c['muted'])
-        self.text.tag_configure('ok', foreground=c['ok'])
-        self.text.tag_configure('warn', foreground=c['warn'])
-        self.text.tag_configure('err', foreground=c['err'])
-        self.text.tag_configure('info', foreground=c['accent'])
-
-    def add(self, message, level='info'):
-        icon = {'ok': '●', 'warn': '▲', 'err': '■', 'info': '·'}.get(level, '·')
-        self.text.configure(state='normal')
-        self.text.insert('end', '%s  ' % __import__('datetime').datetime.now().strftime('%H:%M:%S'), 'time')
-        self.text.insert('end', icon + '  ', level)
-        self.text.insert('end', str(message) + '\n')
-        self.text.see('end')
         self.text.configure(state='disabled')
 
-    def clear(self):
+    def _tags(self):
+        bg = theme.color('log')
+        fg = theme.color('text')
+        self.text.configure(bg=bg, fg=fg, insertbackground=fg)
+        self.text.tag_configure('time', foreground=theme.color('muted'))
+        self.text.tag_configure('INFO', foreground=theme.color('muted'))
+        self.text.tag_configure('OK', foreground=theme.color('success'))
+        self.text.tag_configure('WARN', foreground=theme.color('warn'))
+        self.text.tag_configure('ERR', foreground=theme.color('error'))
+
+    def add(self, level, message):
+        from datetime import datetime
+        level = level if level in ('INFO', 'OK', 'WARN', 'ERR') else 'INFO'
         self.text.configure(state='normal')
-        self.text.delete('1.0', 'end')
+        self.text.insert('end', '[%s] ' % datetime.now().strftime('%H:%M:%S'), 'time')
+        self.text.insert('end', '%-4s ' % level, level)
+        self.text.insert('end', str(message) + '\n')
+        self.text.see('end')
         self.text.configure(state='disabled')
 
     def refresh_theme(self):
         self._tags()
 
 
-class OperationCard(ttk.Frame):
-    def __init__(self, parent, title, description, button, command):
-        super().__init__(parent, style='Card.TFrame', padding=(14, 12))
-        self.columnconfigure(0, weight=1)
-        self.title = ttk.Label(self, text=title, style='CardTitle.TLabel')
-        self.title.grid(row=0, column=0, sticky='w')
-        self.desc = ttk.Label(self, text=description, style='CardMuted.TLabel', wraplength=560,
-                              justify='left')
-        self.desc.grid(row=1, column=0, sticky='w', pady=(4, 8))
-        self.note = ttk.Label(self, text='', style='Muted.TLabel')
-        self.note.grid(row=2, column=0, sticky='w')
-        self.button = ttk.Button(self, text=button, style='Accent.TButton', command=command)
-        self.button.grid(row=2, column=1, sticky='e')
+class RowList(ctk.CTkFrame):
+    """Scrollable, single-selection list built from flat CTkButtons."""
 
-    def set_state(self, enabled, note=''):
-        self.note.configure(text=note)
-        self.button.configure(state='normal' if enabled else 'disabled')
+    def __init__(self, parent, height=250):
+        super().__init__(parent, fg_color='transparent')
+        self.scroll = ctk.CTkScrollableFrame(self, height=height, fg_color=theme.color('surface_alt'),
+                                             corner_radius=6)
+        self.scroll.pack(fill='both', expand=True)
+        self.rows = []
+        self._items = []
+        self.selected = None
+        self.on_select = None
+        self.on_activate = None
 
+    def set_items(self, items, formatter, on_select, on_activate=None):
+        for child in self.scroll.winfo_children():
+            child.destroy()
+        self.rows = []
+        self._items = list(items)
+        self.selected = None
+        self.on_select = on_select
+        self.on_activate = on_activate
+        for index, item in enumerate(self._items):
+            row = ctk.CTkButton(
+                self.scroll, text=formatter(item), anchor='w', height=28,
+                corner_radius=4, fg_color='transparent', hover_color=theme.color('chip_hover'),
+                text_color=theme.color('text'), font=theme.font('body'))
+            row.pack(fill='x', padx=4, pady=1)
+            row.configure(command=lambda i=index: self._select(i))
+            if on_activate:
+                row.bind('<Double-Button-1>', lambda _e, i=index: self._activate(i))
+            self.rows.append(row)
 
-class Palette(tk.Toplevel):
-    def __init__(self, app):
-        super().__init__(app.root)
-        self.app = app
-        self.title('命令面板')
-        self.transient(app.root)
-        self.resizable(False, False)
-        self.geometry('560x380+%d+%d' % (app.root.winfo_rootx() + 180, app.root.winfo_rooty() + 140))
-        c = app.colors
-        self.configure(bg=c['panel'])
-        self.entry_var = tk.StringVar()
-        self.entry = tk.Entry(self, textvariable=self.entry_var, font=('Microsoft YaHei UI', 12),
-                              relief='flat', bg=c['card'], fg=c['text'], insertbackground=c['text'])
-        self.entry.pack(fill='x', padx=14, pady=(14, 8), ipady=6)
-        self.listbox = tk.Listbox(self, font=('Microsoft YaHei UI', 10), relief='flat',
-                                  bg=c['card'], fg=c['text'], selectbackground=c['accent'],
-                                  selectforeground=c['accent_text'], activestyle='none')
-        self.listbox.pack(fill='both', expand=True, padx=14, pady=(0, 14))
-        self.commands = []
-        self.filtered = []
-        self.entry_var.trace_add('write', lambda *_args: self._filter())
-        self.entry.bind('<Return>', lambda _e: self._run())
-        self.entry.bind('<Down>', lambda _e: self._move(1))
-        self.entry.bind('<Up>', lambda _e: self._move(-1))
-        self.bind('<Escape>', lambda _e: self.destroy())
-        self.listbox.bind('<Double-Button-1>', lambda _e: self._run())
-        self._load()
-        self.grab_set()
-        self.entry.focus_set()
+    def _select(self, index):
+        self.selected = index
+        for i, row in enumerate(self.rows):
+            row.configure(fg_color=theme.color('chip') if i == index else 'transparent',
+                          text_color=theme.color('accent') if i == index else theme.color('text'))
+        if self.on_select:
+            self.on_select(index)
 
-    def _load(self):
-        self.commands = self.app.palette_commands()
-        self._filter()
+    def _activate(self, index):
+        self._select(index)
+        if self.on_activate:
+            self.on_activate(index)
 
-    def _filter(self):
-        q = self.entry_var.get().strip().lower()
-        self.filtered = [c for c in self.commands if q in (c[0] + ' ' + c[1]).lower()] if q else list(self.commands)
-        self.listbox.delete(0, 'end')
-        for label, hint, _func in self.filtered:
-            self.listbox.insert('end', ('  %-28s  %s' % (label, hint)).rstrip())
-        if self.filtered:
-            self.listbox.selection_set(0)
-            self.listbox.activate(0)
+    def selected_item(self):
+        return self._items[self.selected] if self.selected is not None else None
 
-    def _move(self, delta):
-        if not self.filtered:
-            return
-        cur = self.listbox.curselection()
-        idx = (cur[0] if cur else 0) + delta
-        idx = max(0, min(len(self.filtered) - 1, idx))
-        self.listbox.selection_clear(0, 'end')
-        self.listbox.selection_set(idx)
-        self.listbox.activate(idx)
-        self.listbox.see(idx)
-
-    def _run(self):
-        cur = self.listbox.curselection()
-        if not cur:
-            return
-        func = self.filtered[cur[0]][2]
-        self.destroy()
-        self.app.root.after(10, func)
+    def refresh_theme(self):
+        for i, row in enumerate(self.rows):
+            row.configure(text_color=theme.color('accent') if i == self.selected else theme.color('text'),
+                          hover_color=theme.color('chip_hover'),
+                          fg_color=theme.color('chip') if i == self.selected else 'transparent')
 
 
-class LoadoutPanel(ttk.Frame):
-    """Inventory + equipment slots inside the card-generation card."""
-
+class LoadoutPanel(ctk.CTkFrame):
     def __init__(self, parent, app):
-        super().__init__(parent, style='Card.TFrame', padding=(12, 10))
+        super().__init__(parent, fg_color='transparent', corner_radius=0)
         self.app = app
         self.loadout = app.loadout
         self.profile_id = app.profile_id
         self.slots = []
-        self.inventory_rows = []
-        c = app.colors
         self.columnconfigure(0, weight=1)
         self.columnconfigure(1, weight=1)
-        ttk.Label(self, text='不选则使用内置资源，选了则替换对应槽位。\n'
-                            '声音槽位 1..5 对应相机“快门声音”类型 1..5；LUT 槽位随当前配置。',
-                  style='CardMuted.TLabel').grid(row=0, column=0, columnspan=2, sticky='w', pady=(0, 8))
-        self.summary_label = ttk.Label(self, text='', style='CardMuted.TLabel')
-        self.summary_label.grid(row=0, column=1, sticky='e', pady=(0, 8))
+        ctk.CTkLabel(self, text='不选则使用内置资源，选了则替换对应槽位。',
+                     text_color=theme.color('muted'), font=theme.font('small'),
+                     anchor='w').grid(row=0, column=0, sticky='w')
+        ctk.CTkLabel(self, text='声音槽位 1..5 对应相机“快门声音”类型 1..5。',
+                     text_color=theme.color('muted'), font=theme.font('small'),
+                     anchor='w').grid(row=1, column=0, sticky='w', pady=(0, 8))
+        self.summary = ctk.CTkLabel(self, text='', text_color=theme.color('muted'),
+                                    font=theme.font('small'), anchor='e')
+        self.summary.grid(row=0, column=1, rowspan=2, sticky='e', pady=(0, 8))
 
-        left = ttk.Frame(self, style='Card.TFrame')
-        right = ttk.Frame(self, style='Card.TFrame')
-        left.grid(row=1, column=0, sticky='nsew', padx=(0, 10))
-        right.grid(row=1, column=1, sticky='nsew')
-        ttk.Label(left, text='槽位', style='CardTitle.TLabel').pack(anchor='w')
-        ttk.Label(right, text='背包', style='CardTitle.TLabel').pack(anchor='w')
+        left = ctk.CTkFrame(self, fg_color='transparent')
+        right = ctk.CTkFrame(self, fg_color='transparent')
+        left.grid(row=2, column=0, sticky='nsew', padx=(0, 10))
+        right.grid(row=2, column=1, sticky='nsew')
+        ctk.CTkLabel(left, text='槽位', font=theme.font('body_bold'),
+                     text_color=theme.color('text'), anchor='w').pack(fill='x')
+        ctk.CTkLabel(right, text='背包', font=theme.font('body_bold'),
+                     text_color=theme.color('text'), anchor='w').pack(fill='x')
+        self.slot_list = RowList(left, height=240)
+        self.slot_list.pack(fill='both', expand=True, pady=(4, 6))
+        self.inv_list = RowList(right, height=240)
+        self.inv_list.pack(fill='both', expand=True, pady=(4, 6))
+        self.inv_list.on_activate = lambda _i: self._equip()
 
-        slot_frame = ttk.Frame(left, style='Card.TFrame')
-        slot_frame.pack(fill='both', expand=True, pady=(4, 6))
-        self.slot_list = tk.Listbox(slot_frame, height=15, exportselection=False, relief='flat',
-                                    borderwidth=0, font=('Microsoft YaHei UI', 9),
-                                    bg=c['log_bg'], fg=c['text'],
-                                    selectbackground=c['accent'], selectforeground=c['accent_text'])
-        slot_scroll = ttk.Scrollbar(slot_frame, orient='vertical', command=self.slot_list.yview)
-        self.slot_list.configure(yscrollcommand=slot_scroll.set)
-        self.slot_list.pack(side='left', fill='both', expand=True)
-        slot_scroll.pack(side='right', fill='y')
-
-        inv_frame = ttk.Frame(right, style='Card.TFrame')
-        inv_frame.pack(fill='both', expand=True, pady=(4, 6))
-        self.inv_list = tk.Listbox(inv_frame, height=15, exportselection=False, relief='flat',
-                                   borderwidth=0, font=('Microsoft YaHei UI', 9),
-                                   bg=c['log_bg'], fg=c['text'],
-                                   selectbackground=c['accent'], selectforeground=c['accent_text'])
-        inv_scroll = ttk.Scrollbar(inv_frame, orient='vertical', command=self.inv_list.yview)
-        self.inv_list.configure(yscrollcommand=inv_scroll.set)
-        self.inv_list.pack(side='left', fill='both', expand=True)
-        inv_scroll.pack(side='right', fill='y')
-        self.inv_list.bind('<Double-Button-1>', lambda _e: self._equip())
-
-        slot_btns = ttk.Frame(left, style='Card.TFrame')
+        slot_btns = ctk.CTkFrame(left, fg_color='transparent')
         slot_btns.pack(fill='x')
-        ttk.Button(slot_btns, text='卸下（恢复默认）', style='Ghost.TButton',
-                   command=self._unequip).pack(side='left')
-        ttk.Button(slot_btns, text='全部恢复默认', style='Ghost.TButton',
-                   command=self._reset).pack(side='right')
-        inv_btns = ttk.Frame(right, style='Card.TFrame')
+        self._secondary(slot_btns, '卸下装备', self._unequip).pack(side='left')
+        self._ghost(slot_btns, '恢复默认配装', self._reset).pack(side='right')
+        inv_btns = ctk.CTkFrame(right, fg_color='transparent')
         inv_btns.pack(fill='x')
-        ttk.Button(inv_btns, text='导入到背包…', style='Ghost.TButton',
-                   command=self._import).pack(side='left')
-        ttk.Button(inv_btns, text='装备到选中槽位', style='Accent.TButton',
-                   command=self._equip).pack(side='left', padx=6)
-        ttk.Button(inv_btns, text='试听', style='Ghost.TButton',
-                   command=self._preview).pack(side='left')
+        self._ghost(inv_btns, '导入 LUT', self._import_lut).pack(side='left')
+        self._ghost(inv_btns, '导入声音', self._import_sound).pack(side='left', padx=4)
+        self._secondary(inv_btns, '装备到槽位', self._equip).pack(side='left', padx=4)
+        self._ghost(inv_btns, '试听声音', self._preview).pack(side='left')
         self.refresh()
+
+    def _secondary(self, parent, text, command):
+        return ctk.CTkButton(parent, text=text, height=28, corner_radius=6,
+                             fg_color='transparent', border_width=1,
+                             border_color=theme.color('line'), text_color=theme.color('text'),
+                             hover_color=theme.color('chip_hover'), font=theme.font('small'),
+                             command=command)
+
+    def _ghost(self, parent, text, command):
+        return ctk.CTkButton(parent, text=text, height=28, corner_radius=6,
+                             fg_color='transparent', text_color=theme.color('muted'),
+                             hover_color=theme.color('chip_hover'), font=theme.font('small'),
+                             command=command)
 
     def refresh(self):
         self._refresh_slots()
         self._refresh_inventory()
-        if self.loadout:
-            self.summary_label.configure(text=self.loadout.summary(self.profile_id)['text'])
+        self.summary.configure(text=self.loadout.summary(self.profile_id)['text'])
 
     def _refresh_slots(self):
-        selected = self.slot_list.curselection()
-        self.slot_list.delete(0, 'end')
         self.slots = []
         for key in loadout_mod.Loadout.lut_slot_keys(self.profile_id):
             self.slots.append(('lut', key))
-            item = self.loadout.equipped('lut', key)
-            self.slot_list.insert('end', 'LUT %-2s  ·  %s' % (key, item.name if item else '默认'))
         for key in loadout_mod.Loadout.sound_slot_keys(self.profile_id):
             self.slots.append(('sound', key))
-            item = self.loadout.equipped('sound', key)
-            self.slot_list.insert('end', '声音 %-2s  ·  %s' % (key, item.name if item else '默认'))
-        if selected and selected[0] < self.slot_list.size():
-            self.slot_list.selection_set(selected[0])
+        texts = []
+        for kind, key in self.slots:
+            item = self.loadout.equipped(kind, key)
+            texts.append('%s %s  ·  %s' % ('LUT' if kind == 'lut' else '声音', key,
+                                            item.name if item else '默认'))
+        self.slot_list.set_items(self.slots, lambda s: texts[self.slots.index(s)],
+                                 on_select=lambda _i: None)
 
     def _refresh_inventory(self):
-        selected = self.inv_list.curselection()
-        old_id = self.inventory_rows[selected[0]].id if selected and selected[0] < len(self.inventory_rows) else None
-        self.inv_list.delete(0, 'end')
-        self.inventory_rows = []
-        for item in self.loadout.inventory:
-            self.inventory_rows.append(item)
-            kind = 'LUT' if item.kind == 'lut' else '声音'
-            self.inv_list.insert('end', '%s | %s' % (kind, item.name))
-        if old_id:
-            for i, item in enumerate(self.inventory_rows):
-                if item.id == old_id:
-                    self.inv_list.selection_set(i)
-                    break
+        self.inv_list.set_items(
+            self.loadout.inventory,
+            lambda item: ('LUT' if item.kind == 'lut' else '声音') + ' | ' + item.name,
+            on_select=lambda _i: None,
+            on_activate=lambda _i: self._equip())
 
     def _selected_slot(self):
-        cur = self.slot_list.curselection()
-        if not cur:
+        item = self.slot_list.selected_item()
+        if not item:
             messagebox.showinfo('自定义装备', '先在左侧选择一个槽位。', parent=self)
-            return None
-        return self.slots[cur[0]]
+        return item
 
     def _selected_item(self):
-        cur = self.inv_list.curselection()
-        if not cur:
+        item = self.inv_list.selected_item()
+        if not item:
             messagebox.showinfo('自定义装备', '先在右侧选择一个背包项。', parent=self)
-            return None
-        return self.inventory_rows[cur[0]]
+        return item
 
-    def _import(self):
-        path = filedialog.askopenfilename(
-            title='导入自定义 LUT 或快门声音',
-            filetypes=[('LUT / 声音', '*.WL3 *.WL3L *.cube *.WAV'),
-                       ('LUT', '*.WL3 *.WL3L *.cube'), ('WAV', '*.WAV'), ('所有文件', '*.*')])
+    def _import(self, kind):
+        if kind == 'lut':
+            path = filedialog.askopenfilename(
+                title='导入 LUT',
+                filetypes=[('LUT', '*.WL3 *.WL3L *.cube'), ('所有文件', '*.*')])
+        else:
+            path = filedialog.askopenfilename(title='导入声音',
+                                              filetypes=[('WAV', '*.WAV'), ('所有文件', '*.*')])
         if not path:
             return
-        stem = Path(path).stem
-        name = simpledialog.askstring('命名', '背包里显示的名称：', initialvalue=stem, parent=self)
+        name = simpledialog.askstring('命名', '背包里显示的名称：',
+                                      initialvalue=Path(path).stem, parent=self)
         if name is None:
             return
         try:
-            item = self.loadout.import_asset(path, name=name)
+            item = self.loadout.import_asset(path, kind=kind, name=name)
         except (loadout_mod.LoadoutError, OSError) as e:
-            messagebox.showerror('导入失败', str(e), parent=self)
-            self.app._log.add('导入失败：%s' % e, 'err')
+            messagebox.showerror('导入未完成', '%s\n请检查文件格式后重试。' % e, parent=self)
+            self.app.log('ERR', '导入未完成：%s' % e)
             return
         self.refresh()
-        self.app._log.add('背包已导入 %s：%s' % ('LUT' if item.kind == 'lut' else '声音', item.name), 'ok')
+        self.app.log('OK', '已导入 %s：%s' % ('LUT' if kind == 'lut' else '声音', item.name))
+
+    def _import_lut(self):
+        self._import('lut')
+
+    def _import_sound(self):
+        self._import('sound')
 
     def _equip(self):
         slot = self._selected_slot()
@@ -372,19 +260,20 @@ class LoadoutPanel(ttk.Frame):
             return
         kind, key = slot
         if item.kind != kind:
-            messagebox.showerror('装备失败', '背包项类型和槽位不匹配。', parent=self)
+            messagebox.showerror('装备未完成', '背包项类型和槽位不匹配。请选择同类型槽位。',
+                                 parent=self)
             return
         try:
             self.loadout.equip(kind, key, item.id, self.profile_id)
         except loadout_mod.LoadoutError as e:
-            messagebox.showerror('装备失败', str(e), parent=self)
-            self.app._log.add('装备失败：%s' % e, 'err')
+            messagebox.showerror('装备未完成', '%s\n请检查配置或文件格式。' % e, parent=self)
+            self.app.log('ERR', '装备未完成：%s' % e)
             return
         self.refresh()
         label = 'LUT' if kind == 'lut' else '声音'
-        self.app._log.add('槽位 %s %s 已装备 %s' % (label, key, item.name), 'ok')
+        self.app.log('OK', '槽位 %s %s 已装备 %s' % (label, key, item.name))
         if kind == 'sound':
-            self.app._log.add('提示：相机 扩展功能 → 快门声音 → 类型选 %s' % key, 'info')
+            self.app.log('INFO', '相机 扩展功能 → 快门声音 → 类型选 %s' % key)
 
     def _unequip(self):
         slot = self._selected_slot()
@@ -394,377 +283,406 @@ class LoadoutPanel(ttk.Frame):
         try:
             self.loadout.unequip(kind, key)
         except loadout_mod.LoadoutError as e:
-            messagebox.showinfo('卸下', str(e), parent=self)
+            messagebox.showinfo('卸下装备', str(e), parent=self)
             return
         self.refresh()
-        label = 'LUT' if kind == 'lut' else '声音'
-        self.app._log.add('槽位 %s %s 已恢复默认' % (label, key), 'info')
+        self.app.log('INFO', '槽位 %s %s 已恢复默认' % ('LUT' if kind == 'lut' else '声音', key))
 
     def _preview(self):
         item = self._selected_item()
         if not item:
             return
         if item.kind != 'sound':
-            messagebox.showinfo('试听', '只有声音背包项可以试听。', parent=self)
+            messagebox.showinfo('试听声音', '只有声音背包项可以试听。', parent=self)
             return
         if winsound is None:
-            messagebox.showerror('试听', '当前系统不支持 winsound。', parent=self)
+            messagebox.showerror('试听未完成', '当前系统不支持 winsound。', parent=self)
             return
         try:
             winsound.PlaySound(str(self.loadout.preview_path(item.id)), winsound.SND_FILENAME)
         except (OSError, RuntimeError) as e:
-            messagebox.showerror('试听失败', str(e), parent=self)
+            messagebox.showerror('试听未完成', '%s\n请检查 WAV 文件是否完整。' % e, parent=self)
 
     def _reset(self):
-        if not messagebox.askyesno('恢复默认', '清空所有 LUT/声音槽位？背包不会删除。', parent=self):
+        if not messagebox.askyesno(
+                '恢复默认配装',
+                '将清空所有 LUT 和声音槽位。背包中的文件保留。\n继续？',
+                parent=self):
             return
         self.loadout.reset_slots()
         self.refresh()
-        self.app._log.add('所有自定义槽位已恢复默认', 'info')
+        self.app.log('INFO', '所有自定义槽位已恢复默认')
 
     def set_profile(self, profile_id):
         self.profile_id = profile_id
         self.refresh()
 
-    def apply_theme(self):
-        c = self.app.colors
-        for box in (self.slot_list, self.inv_list):
-            box.configure(bg=c['log_bg'], fg=c['text'],
-                          selectbackground=c['accent'], selectforeground=c['accent_text'])
+    def refresh_theme(self):
+        self.slot_list.refresh_theme()
+        self.inv_list.refresh_theme()
+
+
+class Palette(ctk.CTkToplevel):
+    def __init__(self, app):
+        super().__init__(app.root)
+        self.app = app
+        self.title('命令面板')
+        self.transient(app.root)
+        self.resizable(False, False)
+        self.geometry('560x400')
+        self.grab_set()
+        ctk.CTkLabel(self, text='命令', font=theme.font('heading'),
+                     text_color=theme.color('text')).pack(anchor='w', padx=16, pady=(14, 6))
+        self.var = tk.StringVar()
+        self.entry = ctk.CTkEntry(self, textvariable=self.var, height=36,
+                                  placeholder_text='输入操作名称')
+        self.entry.pack(fill='x', padx=16, pady=(0, 8))
+        self.list = ctk.CTkScrollableFrame(self, fg_color=theme.color('surface_alt'))
+        self.list.pack(fill='both', expand=True, padx=16, pady=(0, 14))
+        self.commands = app.palette_commands()
+        self.rows = []
+        self.var.trace_add('write', lambda *_a: self._filter())
+        self.entry.bind('<Return>', lambda _e: self._run())
+        self.entry.bind('<Down>', lambda _e: self._move(1))
+        self.entry.bind('<Up>', lambda _e: self._move(-1))
+        self.bind('<Escape>', lambda _e: self.destroy())
+        self._filter()
+        self.entry.focus_set()
+
+    def _filter(self):
+        q = self.var.get().strip().lower()
+        self.filtered = [c for c in self.commands if q in (c[0] + ' ' + c[1]).lower()]
+        for row in self.rows:
+            row.destroy()
+        self.rows = []
+        self.active = 0
+        for label, hint, func in self.filtered:
+            row = ctk.CTkButton(self.list, text=label + ('   ' + hint if hint else ''),
+                                anchor='w', height=30, fg_color='transparent',
+                                hover_color=theme.color('chip_hover'),
+                                text_color=theme.color('text'), font=theme.font('body'),
+                                command=lambda f=func: self._run_func(f))
+            row.pack(fill='x', pady=1)
+            self.rows.append(row)
+        self._mark()
+
+    def _mark(self):
+        for i, row in enumerate(self.rows):
+            row.configure(fg_color=theme.color('chip') if i == self.active else 'transparent')
+
+    def _move(self, delta):
+        if not self.rows:
+            return
+        self.active = max(0, min(len(self.rows) - 1, self.active + delta))
+        self._mark()
+
+    def _run(self):
+        if self.filtered:
+            self._run_func(self.filtered[self.active][2])
+
+    def _run_func(self, func):
+        self.destroy()
+        self.app.root.after(10, func)
 
 
 class App:
     def __init__(self, root):
         self.root = root
-        self.root.theme_name = system_theme()
-        self.colors = THEMES[self.root.theme_name]
         self.root.title('%s %s' % (APP_TITLE, core.VERSION))
-        self.root.geometry('1120x760')
-        self.root.minsize(900, 620)
-        self.root.configure(bg=self.colors['bg'])
+        self.root.geometry('1160x780')
+        self.root.minsize(960, 680)
         self.busy = False
+        self.checking = False
         self.source_info = None
         self.last_output = None
+        self.completed = False
         self._check_token = 0
         self._check_after = None
         self.check_queue = queue.Queue()
-        self._stacked = None
         self.profiles = core.list_profiles()
         self.profile_id = self.profiles[0]['id']
-        self.profile_vars = {}
         self.loadout = None
         self.loadout_error = None
         try:
             self.loadout = loadout_mod.Loadout()
         except loadout_mod.LoadoutError as e:
             self.loadout_error = str(e)
-        self._style()
-        self._build_ui()
+        self._build()
         self._bind_keys()
-        self._apply_theme()
-        self._log.add('就绪。' + RISK_LINE, 'warn')
-        self._log.add('当前配置：%s' % core.get_profile(self.profile_id)['label'], 'info')
-        if self.loadout_error:
-            self._log.add('自定义配装未加载：%s' % self.loadout_error, 'err')
-        else:
-            self._log.add('自定义配装：%s' % self.loadout.path, 'info')
         self.root.protocol('WM_DELETE_WINDOW', self._close)
         self.root.after(100, self._poll_check)
         self.root.after(300, self._update_disk)
-        self._refresh_cards()
+        self.log('INFO', '程序已启动。' + RISK_LINE)
+        if self.loadout_error:
+            self.log('ERR', '自定义配装未加载：%s' % self.loadout_error)
+        else:
+            self.log('INFO', '自定义配装：%s' % self.loadout.path)
+        self._refresh_main()
 
-    # ---------------- style ----------------
-    def _style(self):
-        self.style = ttk.Style(self.root)
-        try:
-            self.style.theme_use('clam')
-        except tk.TclError:
-            pass
-
-    def _apply_theme(self):
-        c = self.colors
-        self.root.configure(bg=c['bg'])
-        s = self.style
-        s.configure('TFrame', background=c['bg'])
-        s.configure('Panel.TFrame', background=c['panel'])
-        s.configure('Card.TFrame', background=c['card'], relief='flat')
-        s.configure('TLabel', background=c['bg'], foreground=c['text'], font=('Microsoft YaHei UI', 9))
-        s.configure('Muted.TLabel', background=c['bg'], foreground=c['muted'])
-        s.configure('Panel.TLabel', background=c['panel'], foreground=c['text'])
-        s.configure('PanelMuted.TLabel', background=c['panel'], foreground=c['muted'])
-        s.configure('CardTitle.TLabel', background=c['card'], foreground=c['text'],
-                    font=('Microsoft YaHei UI', 11, 'bold'))
-        s.configure('CardMuted.TLabel', background=c['card'], foreground=c['muted'])
-        s.configure('Section.TLabel', background=c['bg'], foreground=c['text'],
-                    font=('Microsoft YaHei UI', 10, 'bold'))
-        s.configure('Title.TLabel', background=c['bg'], foreground=c['text'],
-                    font=('Microsoft YaHei UI', 16, 'bold'))
-        s.configure('Sub.TLabel', background=c['bg'], foreground=c['muted'])
-        s.configure('TEntry', fieldbackground=c['card'], foreground=c['text'],
-                    insertcolor=c['text'], bordercolor=c['line'], lightcolor=c['line'], darkcolor=c['line'])
-        s.configure('TButton', background=c['chip'], foreground=c['text'], borderwidth=0,
-                    padding=(10, 6), focusthickness=0)
-        s.map('TButton', background=[('active', c['line'])])
-        s.configure('Accent.TButton', background=c['accent'], foreground=c['accent_text'],
-                    borderwidth=0, padding=(14, 8), font=('Microsoft YaHei UI', 9, 'bold'))
-        s.map('Accent.TButton', background=[('active', c['accent_hover']),
-                                            ('disabled', c['line'])],
-              foreground=[('disabled', c['muted'])])
-        s.configure('Ghost.TButton', background=c['panel'], foreground=c['muted'], borderwidth=0,
-                    padding=(8, 4))
-        s.map('Ghost.TButton', background=[('active', c['line'])])
-        s.configure('Chip.TCheckbutton', background=c['card'], foreground=c['text'],
-                    indicatorcolor=c['chip'], padding=(8, 4))
-        s.map('Chip.TCheckbutton', background=[('active', c['card_hover'])],
-              indicatorcolor=[('selected', c['accent'])])
-        s.configure('Horizontal.TProgressbar', troughcolor=c['trough'], background=c['progress'],
-                    borderwidth=0, thickness=6)
-        self._log.refresh_theme()
-        for pill in getattr(self, '_pills', []):
-            pill.refresh()
-        if hasattr(self, 'top'):
-            self.top.configure(bg=c['panel'])
-        for widget in getattr(self, '_panel_widgets', []):
-            try:
-                widget.configure(bg=c['panel'])
-            except tk.TclError:
-                pass
-        for label in getattr(self, '_top_text_labels', []):
-            label.configure(bg=c['panel'])
-            label.configure(fg=c['muted'] if label.cget('font') and 'bold' not in str(label.cget('font')) else c['text'])
-        for button in (getattr(self, 'theme_btn', None), getattr(self, 'cmd_btn', None)):
-            if button:
-                button.configure(bg=c['chip'], fg=c['text'], activebackground=c['line'],
-                                 activeforeground=c['text'])
-        if hasattr(self, 'params'):
-            self.params.configure(style='Panel.TFrame')
-        if hasattr(self, 'bottom'):
-            self.bottom.configure(style='Panel.TFrame')
-        if getattr(self, 'loadout_panel', None):
-            self.loadout_panel.apply_theme()
-        self._update_profile_chips()
-
-    # ---------------- layout ----------------
-    def _build_ui(self):
-        self.top = tk.Frame(self.root, bg=self.colors['panel'])
-        self.top.pack(fill='x', padx=14, pady=(12, 0))
-        self.middle = ttk.Frame(self.root, style='TFrame')
-        self.middle.pack(fill='both', expand=True, padx=14, pady=10)
-        self.bottom = ttk.Frame(self.root, style='Panel.TFrame', padding=(12, 8))
-        self.bottom.pack(fill='x', padx=14, pady=(0, 12))
+    # ---------------- top ----------------
+    def _build(self):
+        self.root.grid_rowconfigure(1, weight=1)
+        self.root.grid_columnconfigure(0, weight=1)
+        self.top = ctk.CTkFrame(self.root, fg_color=theme.color('panel'), corner_radius=0,
+                                height=theme.TOP_H)
+        self.top.grid(row=0, column=0, sticky='ew')
+        self.top.grid_propagate(False)
         self._build_top()
-        self._build_middle()
-        self._log = EventLog(self.bottom)
-        self._log.pack(fill='x')
-        self.middle.bind('<Configure>', self._on_middle_resize)
+        self.main_area = ctk.CTkScrollableFrame(self.root, fg_color='transparent',
+                                                corner_radius=0)
+        self.main_area.grid(row=1, column=0, sticky='nsew')
+        self.card = ctk.CTkFrame(self.main_area, fg_color=theme.color('panel'),
+                                 corner_radius=theme.RADIUS)
+        self.card.pack(fill='x', padx=theme.SPACE_24, pady=theme.SPACE_12)
+        self._build_card()
+        self.bottom = ctk.CTkFrame(self.root, fg_color=theme.color('panel'), corner_radius=0,
+                                   height=theme.LOG_H)
+        self.bottom.grid(row=2, column=0, sticky='ew')
+        self.bottom.grid_propagate(False)
+        self.logview = EventLog(self.bottom)
+        self.logview.pack(fill='both', expand=True, padx=theme.SPACE_16, pady=theme.SPACE_8)
+        self._refresh_main()
 
     def _build_top(self):
-        self._panel_widgets = []
-        self._top_text_labels = []
-        row = tk.Frame(self.top, bg=self.colors['panel'])
-        row.pack(fill='x', padx=14, pady=(10, 4))
-        left = tk.Frame(row, bg=self.colors['panel'])
-        left.pack(side='left', fill='x', expand=True)
-        title = tk.Label(left, text=APP_TITLE, bg=self.colors['panel'], fg=self.colors['text'],
-                         font=('Microsoft YaHei UI', 17, 'bold'))
-        title.pack(anchor='w')
-        sub = tk.Label(left, text='原生 Tkinter · 离线文件工具 · 无本地 HTTP 服务', bg=self.colors['panel'],
-                       fg=self.colors['muted'], font=('Microsoft YaHei UI', 9))
-        sub.pack(anchor='w')
-        self._top_text_labels.extend([title, sub])
-        right = tk.Frame(row, bg=self.colors['panel'])
-        right.pack(side='right')
-        self.theme_btn = tk.Button(right, text='浅色' if self.root.theme_name == 'dark' else '深色',
-                                   command=self._toggle_theme, relief='flat', borderwidth=0,
-                                   bg=self.colors['chip'], fg=self.colors['text'],
-                                   font=('Microsoft YaHei UI', 9), padx=10, pady=4)
-        self.theme_btn.pack(side='right', padx=(6, 0))
-        self.cmd_btn = tk.Button(right, text='命令面板  Ctrl+K', command=self._open_palette, relief='flat',
-                                 borderwidth=0, bg=self.colors['chip'], fg=self.colors['text'],
-                                 font=('Microsoft YaHei UI', 9), padx=10, pady=4)
-        self.cmd_btn.pack(side='right')
-        self._panel_widgets.extend([row, left, right])
-        pills = tk.Frame(self.top, bg=self.colors['panel'])
-        pills.pack(fill='x', padx=14, pady=(2, 10))
-        self._panel_widgets.append(pills)
-        self.device_pill = Pill(pills, '设备：未连接（离线）', 'muted')
-        self.source_pill = Pill(pills, '原厂包：未选择', 'muted')
-        self.profile_pill = Pill(pills, '配置：主线 B113', 'accent')
-        self.target_pill = Pill(pills, '目标：待校验', 'muted')
-        self.disk_pill = Pill(pills, '磁盘：—', 'muted')
-        self.task_pill = Pill(pills, '任务：就绪', 'muted')
-        self._pills = [self.device_pill, self.source_pill, self.profile_pill,
-                       self.target_pill, self.disk_pill, self.task_pill]
-        for pill in self._pills:
-            pill.pack(side='left', padx=(0, 6))
-        self.progress = ttk.Progressbar(pills, mode='indeterminate', length=120)
-        self.progress.pack(side='right', padx=(8, 0))
+        row = ctk.CTkFrame(self.top, fg_color='transparent')
+        row.pack(fill='x', padx=theme.SPACE_24, pady=(theme.SPACE_8, 0))
+        self.dot = tk.Canvas(row, width=12, height=12, highlightthickness=0,
+                             bg=theme.color('panel'))
+        self.dot.pack(side='left', padx=(0, 6))
+        self.dot_id = self.dot.create_oval(2, 2, 10, 10, fill=theme.color('muted'), outline='')
+        self.device = ctk.CTkLabel(row, text='设备未连接（离线工具）', font=theme.font('body'),
+                                   text_color=theme.color('text'))
+        self.device.pack(side='left')
+        self.fw_label = ctk.CTkLabel(row, text='固件：—', font=theme.font('small'),
+                                     text_color=theme.color('muted'))
+        self.fw_label.pack(side='left', padx=(24, 0))
+        self.card_label = ctk.CTkLabel(row, text='卡模块：—', font=theme.font('small'),
+                                       text_color=theme.color('muted'))
+        self.card_label.pack(side='left', padx=(16, 0))
+        self.main_command = self._choose_source
+        self.theme_btn = ctk.CTkButton(row, text='浅色' if theme.is_dark() else '深色',
+                                       width=64, height=28, corner_radius=6,
+                                       fg_color='transparent', border_width=1,
+                                       border_color=theme.color('line'),
+                                       text_color=theme.color('text'),
+                                       hover_color=theme.color('chip_hover'),
+                                       command=self._toggle_theme)
+        self.theme_btn.pack(side='right')
+        ctk.CTkButton(row, text='设置', width=64, height=28, corner_radius=6,
+                      fg_color='transparent', border_width=1,
+                      border_color=theme.color('line'), text_color=theme.color('text'),
+                      hover_color=theme.color('chip_hover'),
+                      command=self._open_settings).pack(side='right', padx=(0, 6))
 
-    def _build_middle(self):
-        self.ops = ttk.Frame(self.middle, style='TFrame')
-        self.params = ttk.Frame(self.middle, style='Panel.TFrame', padding=(14, 12))
-        self.ops.grid(row=0, column=0, sticky='nsew', padx=(0, 10))
-        self.params.grid(row=0, column=1, sticky='nsew')
-        self.middle.columnconfigure(0, weight=3)
-        self.middle.columnconfigure(1, weight=2)
-        self.middle.rowconfigure(0, weight=1)
-        self.ops.columnconfigure(0, weight=1)
+        steps = ctk.CTkFrame(self.top, fg_color='transparent')
+        steps.pack(fill='x', padx=theme.SPACE_24, pady=(theme.SPACE_4, theme.SPACE_8))
+        self.step_labels = []
+        labels = ('1 导入固件', '2 配置', '3 生成', '4 完成')
+        self.step_texts = labels
+        for i, text in enumerate(labels):
+            lab = ctk.CTkLabel(steps, text=text, font=theme.font('small'),
+                               text_color=theme.color('muted'))
+            lab.pack(side='left', padx=(0, 8))
+            if i < len(labels) - 1:
+                ctk.CTkLabel(steps, text='→', font=theme.font('small'),
+                             text_color=theme.color('line')).pack(side='left', padx=(0, 8))
+            self.step_labels.append(lab)
+        self.step = 1
+        self._set_step(1)
 
-        ttk.Label(self.ops, text='操作', style='Section.TLabel').grid(row=0, column=0, sticky='w', pady=(0, 8))
-        self.card_build = OperationCard(
-            self.ops, '一键生成', '从官方 Z_5_0150.bin 重建固件、回原厂模块和卡上文件。',
-            '生成固件 + 卡', self._do_build)
-        self.card_build.grid(row=1, column=0, sticky='ew', pady=(0, 10))
-        self.card_card = OperationCard(
-            self.ops, '只生成卡上模块', '已刷好固件，只更新 Z5APP.BIN、声音、LUT 和 NP3。',
-            '生成卡文件', self._do_card)
-        self.card_card.grid(row=2, column=0, sticky='ew', pady=(0, 10))
-        self.card_restore = OperationCard(
-            self.ops, '刷回原厂', '只重写 MAIN，生成 EG165050.BIN；不要用尼康官网整包。',
-            '生成回原厂文件', self._do_restore)
-        self.card_restore.grid(row=3, column=0, sticky='ew')
-        self.loadout_toggle = ttk.Button(
-            self.ops, text='自定义 LUT / 快门声音  ▾', style='Ghost.TButton',
-            command=self._toggle_loadout)
-        self.loadout_toggle.grid(row=4, column=0, sticky='ew', pady=(10, 0))
-        self.loadout_panel = LoadoutPanel(self.ops, self) if self.loadout else None
-        if self.loadout_panel:
-            self.loadout_panel.grid(row=5, column=0, sticky='ew', pady=(8, 0))
-            self.loadout_panel.grid_remove()
-        else:
-            ttk.Label(self.ops, text='自定义配装不可用：' + (self.loadout_error or '未知错误'),
-                      style='Muted.TLabel', wraplength=520).grid(row=5, column=0, sticky='w')
+    def _set_step(self, step):
+        self.step = step
+        for i, lab in enumerate(self.step_labels):
+            n = i + 1
+            base = self.step_texts[i]
+            if n < step:
+                lab.configure(text='✓ ' + base, text_color=theme.color('success'))
+            elif n == step:
+                lab.configure(text=base, text_color=theme.color('accent'))
+            else:
+                lab.configure(text=base, text_color=theme.color('muted'))
 
-        self._build_params()
+    # ---------------- main card ----------------
+    def _build_card(self):
+        self.title = ctk.CTkLabel(self.card, text='', font=theme.font('title'),
+                                  text_color=theme.color('text'), anchor='w')
+        self.title.pack(fill='x', padx=theme.CARD_PAD, pady=(theme.CARD_PAD, 4))
+        self.desc = ctk.CTkLabel(self.card, text='', font=theme.font('body'),
+                                 text_color=theme.color('muted'), anchor='w',
+                                 wraplength=760, justify='left')
+        self.desc.pack(fill='x', padx=theme.CARD_PAD)
 
-    def _build_params(self):
-        p = self.params
-        p.columnconfigure(1, weight=1)
-        ttk.Label(p, text='参数', style='Section.TLabel').grid(row=0, column=0, columnspan=3, sticky='w', pady=(0, 8))
-        ttk.Label(p, text='原厂固件', style='PanelMuted.TLabel').grid(row=1, column=0, sticky='w')
+        self.form = ctk.CTkFrame(self.card, fg_color='transparent')
+        self.form.pack(fill='x', padx=theme.CARD_PAD, pady=(theme.SPACE_16, 0))
+        self.form.columnconfigure(1, weight=1)
         self.source_var = tk.StringVar()
-        self.source_entry = ttk.Entry(p, textvariable=self.source_var)
-        self.source_entry.grid(row=1, column=1, sticky='ew', padx=(8, 6))
-        ttk.Button(p, text='选择', command=self._choose_source).grid(row=1, column=2)
-        self.drop_hint = ttk.Label(p, text='', style='PanelMuted.TLabel')
-        self.drop_hint.grid(row=2, column=0, columnspan=3, sticky='w', pady=(2, 8))
-        ttk.Label(p, text='输出位置', style='PanelMuted.TLabel').grid(row=3, column=0, sticky='w')
+        self.source_entry = self._form_row('原厂固件', 0, self.source_var, '导入', self._choose_source)
         self.out_var = tk.StringVar(value=str(Path.home() / 'Documents'))
-        ttk.Entry(p, textvariable=self.out_var).grid(row=3, column=1, sticky='ew', padx=(8, 6))
-        ttk.Button(p, text='选择', command=self._choose_out).grid(row=3, column=2)
-        ttk.Label(p, text='配置', style='PanelMuted.TLabel').grid(row=4, column=0, sticky='w', pady=(10, 2))
-        self.profile_frame = ttk.Frame(p, style='Panel.TFrame')
-        self.profile_frame.grid(row=4, column=1, columnspan=2, sticky='w', pady=(10, 2))
-        for profile in self.profiles:
-            var = tk.StringVar(value=profile['id'])
-            self.profile_vars[profile['id']] = var
-            rb = tk.Radiobutton(self.profile_frame, text=profile['label'], variable=var,
-                                value=profile['id'], indicatoron=False, command=self._profile_changed,
-                                relief='flat', borderwidth=0, padx=10, pady=4,
-                                font=('Microsoft YaHei UI', 9), cursor='hand2')
-            rb.pack(side='left', padx=(0, 6))
-            setattr(self, 'profile_chip_' + profile['id'].replace('-', '_'), rb)
-        ttk.Label(p, text='卡上内容', style='PanelMuted.TLabel').grid(row=5, column=0, sticky='nw', pady=(10, 2))
-        chips = ttk.Frame(p, style='Panel.TFrame')
-        chips.grid(row=5, column=1, columnspan=2, sticky='w', pady=(10, 2))
-        self.opt_lut = tk.BooleanVar(value=True)
-        self.opt_np3 = tk.BooleanVar(value=True)
-        self.opt_sounds = tk.BooleanVar(value=True)
-        ttk.Checkbutton(chips, text='LUT 预设', variable=self.opt_lut, style='Chip.TCheckbutton').pack(side='left', padx=(0, 6))
-        ttk.Checkbutton(chips, text='NP3 配方', variable=self.opt_np3, style='Chip.TCheckbutton').pack(side='left', padx=(0, 6))
-        ttk.Checkbutton(chips, text='快门音效', variable=self.opt_sounds, style='Chip.TCheckbutton').pack(side='left')
-        ttk.Label(p, text='当前目标', style='PanelMuted.TLabel').grid(row=6, column=0, sticky='nw', pady=(12, 2))
-        self.info = ttk.Label(p, text='等待选择原厂固件…', style='PanelMuted.TLabel',
-                              justify='left', wraplength=420)
-        self.info.grid(row=6, column=1, columnspan=2, sticky='w', pady=(12, 2))
-        ttk.Separator(p, orient='horizontal').grid(row=7, column=0, columnspan=3, sticky='ew', pady=10)
-        ttk.Label(p, text='教程与审计', style='PanelMuted.TLabel').grid(row=8, column=0, sticky='w')
-        links = ttk.Frame(p, style='Panel.TFrame')
-        links.grid(row=8, column=1, columnspan=2, sticky='w')
-        for label, name in (('刷机教程', 'FLASH-GUIDE.md'), ('风险须知', 'RISK.md'),
-                            ('回原厂', 'RESTORE-STOCK.md'), ('同步状态', 'SYNC_STATUS.md')):
-            ttk.Button(links, text=label, style='Ghost.TButton',
-                       command=lambda n=name: self._open_doc(n)).pack(side='left', padx=(0, 4))
-        ttk.Button(p, text='打开上一次输出', style='Ghost.TButton',
-                   command=self._open_last).grid(row=9, column=0, columnspan=3, sticky='w', pady=(8, 0))
+        self._form_row('输出位置', 1, self.out_var, '选择文件夹', self._choose_out)
+        ctk.CTkLabel(self.form, text='固件配置', font=theme.font('body'),
+                     text_color=theme.color('text'), anchor='w').grid(row=2, column=0, sticky='w',
+                                                                      pady=theme.SPACE_4)
+        labels = [p['label'] for p in self.profiles]
+        self.profile_seg = ctk.CTkSegmentedButton(
+            self.form, values=labels, height=36, corner_radius=6,
+            selected_color=theme.color('accent'), selected_hover_color=theme.color('accent_hover'),
+            unselected_color=theme.color('chip'), unselected_hover_color=theme.color('chip_hover'),
+            text_color=theme.color('text'), font=theme.font('body'),
+            command=self._seg_changed)
+        self.profile_seg.set(self.profiles[0]['label'])
+        self.profile_seg.grid(row=2, column=1, columnspan=2, sticky='w', pady=theme.SPACE_4)
 
-    # ---------------- keys / palette ----------------
-    def _bind_keys(self):
-        self.root.bind('<Control-k>', lambda _e: self._open_palette())
-        self.root.bind('<Control-o>', lambda _e: self._choose_source())
-        self.root.bind('<F5>', lambda _e: self._check_source(force=True))
-        self.root.bind('<Control-Return>', lambda _e: self._do_build() if self.source_info else None)
-        self.source_var.trace_add('write', lambda *_a: self._schedule_check())
+        self.main_btn = ctk.CTkButton(self.card, text='', height=theme.BTN_H,
+                                      corner_radius=theme.RADIUS, font=theme.font('body_bold'),
+                                      command=self._main_action)
+        self.main_btn.pack(fill='x', padx=theme.CARD_PAD, pady=(theme.SPACE_16, theme.SPACE_8))
+        self.progress = ctk.CTkProgressBar(self.card, height=4, corner_radius=2,
+                                           progress_color=theme.color('accent'))
+        self.progress.pack(fill='x', padx=theme.CARD_PAD, pady=(0, theme.SPACE_8))
+        self.progress.pack_forget()
 
-    def palette_commands(self):
-        cmds = [
-            ('选择原厂固件', 'Ctrl+O', self._choose_source),
-            ('选择输出位置', '', self._choose_out),
-            ('校验原厂固件', 'F5', lambda: self._check_source(force=True)),
-            ('一键生成固件和卡', 'Ctrl+Enter', self._do_build),
-            ('只生成卡上模块', '', self._do_card),
-            ('生成回原厂模块', '', self._do_restore),
-            ('打开上一次输出', '', self._open_last),
-            ('切换深色/浅色', '', self._toggle_theme),
-            ('打开刷机教程', '', lambda: self._open_doc('FLASH-GUIDE.md')),
-            ('打开风险须知', '', lambda: self._open_doc('RISK.md')),
-            ('打开同步状态', '', lambda: self._open_doc('SYNC_STATUS.md')),
-        ]
-        for profile in self.profiles:
-            cmds.append(('切换配置：' + profile['label'], '', lambda p=profile['id']: self._set_profile(p)))
-        return cmds
+        secondary = ctk.CTkFrame(self.card, fg_color='transparent')
+        secondary.pack(fill='x', padx=theme.CARD_PAD, pady=(0, theme.SPACE_8))
+        self.custom_btn = ctk.CTkButton(
+            secondary, text='自定义装备', height=28, corner_radius=6, fg_color='transparent',
+            text_color=theme.color('muted'), hover_color=theme.color('chip_hover'),
+            font=theme.font('small'), command=self._toggle_custom)
+        self.custom_btn.pack(side='left')
+        self.advanced_btn = ctk.CTkButton(
+            secondary, text='高级操作', height=28, corner_radius=6, fg_color='transparent',
+            text_color=theme.color('muted'), hover_color=theme.color('chip_hover'),
+            font=theme.font('small'), command=self._toggle_advanced)
+        self.advanced_btn.pack(side='left', padx=theme.SPACE_8)
 
-    def _open_palette(self):
-        Palette(self)
+        self.custom_panel = LoadoutPanel(self.card, self) if self.loadout else None
+        if self.custom_panel:
+            self.custom_panel.pack(fill='x', padx=theme.CARD_PAD, pady=(0, 12))
+            self.custom_panel.pack_forget()
+        self.advanced_panel = ctk.CTkFrame(self.card, fg_color='transparent')
+        self.advanced_panel.pack(fill='x', padx=theme.CARD_PAD, pady=(0, theme.SPACE_12))
+        self.advanced_panel.pack_forget()
+        self.opt_lut_var = tk.BooleanVar(value=True)
+        self.opt_np3_var = tk.BooleanVar(value=True)
+        self.opt_sounds_var = tk.BooleanVar(value=True)
+        opts = ctk.CTkFrame(self.advanced_panel, fg_color='transparent')
+        opts.pack(fill='x', pady=(0, theme.SPACE_8))
+        ctk.CTkLabel(opts, text='卡上内容', font=theme.font('small'),
+                     text_color=theme.color('muted')).pack(side='left', padx=(0, 8))
+        for text, var in (('LUT 预设', self.opt_lut_var), ('NP3 配方', self.opt_np3_var),
+                          ('快门音效', self.opt_sounds_var)):
+            ctk.CTkCheckBox(opts, text=text, variable=var, height=28, checkbox_width=18,
+                            checkbox_height=18, corner_radius=4,
+                            fg_color=theme.color('accent'), hover_color=theme.color('accent_hover'),
+                            text_color=theme.color('text'), font=theme.font('small')
+                            ).pack(side='left', padx=(0, 12))
+        self._advanced(self.advanced_panel, '生成固件和卡模块', self._do_build)
+        self._advanced(self.advanced_panel, '生成回原厂固件', self._do_restore, danger=True)
+        self._ghost(self.advanced_panel, '打开写入教程', lambda: self._open_doc('FLASH-GUIDE.md'))
+        self._ghost(self.advanced_panel, '查看同步状态', lambda: self._open_doc('SYNC_STATUS.md'))
 
-    # ---------------- profiles / source ----------------
-    def _update_profile_chips(self):
-        c = self.colors
-        for profile in self.profiles:
-            chip = getattr(self, 'profile_chip_' + profile['id'].replace('-', '_'), None)
-            if not chip:
-                continue
-            on = profile['id'] == self.profile_id
-            chip.configure(bg=c['accent'] if on else c['chip'],
-                           fg=c['accent_text'] if on else c['text'],
-                           activebackground=c['accent'], activeforeground=c['accent_text'])
+    def _form_row(self, label, row, var, button, command):
+        ctk.CTkLabel(self.form, text=label, font=theme.font('body'),
+                     text_color=theme.color('text'), anchor='w').grid(row=row, column=0, sticky='w',
+                                                                      pady=theme.SPACE_4)
+        entry = ctk.CTkEntry(self.form, textvariable=var, height=theme.INPUT_H, corner_radius=6,
+                             fg_color=theme.color('chip'), border_color=theme.color('line'),
+                             text_color=theme.color('text'), font=theme.font('body'))
+        entry.grid(row=row, column=1, sticky='ew', padx=theme.SPACE_8, pady=theme.SPACE_4)
+        ctk.CTkButton(self.form, text=button, width=96, height=36, corner_radius=6,
+                      fg_color='transparent', border_width=1, border_color=theme.color('line'),
+                      text_color=theme.color('text'), hover_color=theme.color('chip_hover'),
+                      font=theme.font('body'), command=command).grid(row=row, column=2,
+                                                                     pady=theme.SPACE_4)
+        var.trace_add('write', lambda *_a: self._schedule_check())
+        return entry
 
-    def _set_profile(self, pid):
-        self.profile_id = pid
-        for key, var in self.profile_vars.items():
-            var.set(key)
-        profile = core.get_profile(pid)
-        self.profile_pill.set('配置：' + profile['label'], 'accent')
-        self.target_pill.set('目标：待校验', 'muted')
-        self._update_profile_chips()
-        if getattr(self, 'loadout_panel', None):
-            self.loadout_panel.set_profile(pid)
-        self._log.add('切换配置：%s' % profile['label'], 'info')
-        self._check_source(force=True)
+    def _advanced(self, parent, text, command, danger=False):
+        btn = ctk.CTkButton(parent, text=text, height=34, corner_radius=6, anchor='w',
+                            fg_color='transparent', border_width=1,
+                            border_color=theme.color('line'),
+                            text_color=theme.color('error') if danger else theme.color('text'),
+                            hover_color=theme.color('chip_hover'), font=theme.font('body'),
+                            command=command)
+        btn.pack(fill='x', pady=(0, 4))
+        return btn
 
-    def _toggle_loadout(self):
-        if not getattr(self, 'loadout_panel', None):
-            self._log.add('自定义配装不可用：%s' % (self.loadout_error or '未知错误'), 'err')
+    def _ghost(self, parent, text, command):
+        btn = ctk.CTkButton(parent, text=text, height=28, corner_radius=6, anchor='w',
+                            fg_color='transparent', text_color=theme.color('muted'),
+                            hover_color=theme.color('chip_hover'), font=theme.font('small'),
+                            command=command)
+        btn.pack(fill='x', pady=1)
+        return btn
+
+    # ---------------- state ----------------
+    def _refresh_main(self):
+        if self.busy:
+            self.title.configure(text='正在生成')
+            self.desc.configure(text='生成期间不要关闭窗口。完成后可在输出位置查看结果。')
+            self.main_btn.configure(text='生成中', state='disabled')
+            self.main_command = lambda: None
+            self._show_progress()
+            self._set_step(3)
             return
-        if self.loadout_panel.winfo_manager():
-            self.loadout_panel.grid_remove()
-            self.loadout_toggle.configure(text='自定义 LUT / 快门声音  ▾')
-        else:
-            self.loadout_panel.grid()
-            self.loadout_toggle.configure(text='自定义 LUT / 快门声音  ▴')
+        if not self.source_var.get().strip():
+            self.title.configure(text='导入原厂固件')
+            self.desc.configure(text='导入尼康官方 Z_5_0150.bin 后开始。工具只处理本地文件。')
+            self.main_btn.configure(text='导入原厂固件', state='normal')
+            self.main_command = self._choose_source
+            self._hide_progress()
+            self._set_step(1)
+            return
+        if self.checking:
+            self.title.configure(text='检查原厂固件')
+            self.desc.configure(text='正在核对文件大小和 SHA-256。')
+            self.main_btn.configure(text='检查中', state='disabled')
+            self.main_command = lambda: None
+            self._show_progress()
+            self._set_step(2)
+            return
+        if not self.source_info:
+            self.title.configure(text='检查原厂固件')
+            self.desc.configure(text='原厂固件未通过校验。重新选择官方 C 1.50 文件。')
+            self.main_btn.configure(text='重新检查', state='normal')
+            self.main_command = lambda: self._check_source(True)
+            self._hide_progress()
+            self._set_step(2)
+            return
+        if self.completed and self.last_output:
+            self.title.configure(text='卡模块已生成')
+            self.desc.configure(text='输出位置：%s' % self.last_output)
+            self.main_btn.configure(text='打开输出文件夹', state='normal')
+            self.main_command = self._open_last
+            self._hide_progress()
+            self._set_step(4)
+            return
+        self.title.configure(text='生成卡模块')
+        self.desc.configure(text='从原厂固件生成卡上文件。写入相机由你手动完成。')
+        self.main_btn.configure(text='生成卡模块', state='normal')
+        self.main_command = self._do_card
+        self._hide_progress()
+        self._set_step(2)
 
-    def _profile_changed(self):
-        for pid, var in self.profile_vars.items():
-            if var.get() == pid:
-                self._set_profile(pid)
-                return
+    def _show_progress(self):
+        if not self.progress.winfo_manager():
+            self.progress.pack(fill='x', padx=theme.CARD_PAD, pady=(0, theme.SPACE_8))
+        self.progress.start()
 
+    def _hide_progress(self):
+        self.progress.stop()
+        self.progress.pack_forget()
+
+    def _main_action(self):
+        if self.main_command:
+            self.main_command()
+
+    # ---------------- source ----------------
     def _choose_source(self):
-        path = filedialog.askopenfilename(title='选择尼康官方 Z_5_0150.bin',
+        path = filedialog.askopenfilename(title='导入原厂固件',
                                           filetypes=[('尼康固件', '*.bin *.BIN'), ('所有文件', '*.*')])
         if path:
             self.source_var.set(path)
-            self._log.add('已选择原厂固件：%s' % path, 'info')
+            self.log('INFO', '已导入原厂固件：%s' % path)
 
     def _choose_out(self):
         path = filedialog.askdirectory(title='选择输出位置')
@@ -778,24 +696,24 @@ class App:
         self._check_after = self.root.after(450, self._check_source)
 
     def _check_source(self, force=False):
-        source = self.source_var.get().strip()
         self._check_token += 1
         token = self._check_token
+        source = self.source_var.get().strip()
         if not source:
+            self.checking = False
             self.source_info = None
-            self.source_pill.set('原厂包：未选择', 'muted')
-            self.target_pill.set('目标：待校验', 'muted')
-            self.info.configure(text='等待选择原厂固件…')
-            self._refresh_cards()
+            self._refresh_main()
             return
         if not Path(source).is_file():
+            self.checking = False
             self.source_info = None
-            self.source_pill.set('原厂包：文件不存在', 'err')
-            self._refresh_cards()
+            self.log('WARN', '原厂固件不存在：%s' % source)
+            self._refresh_main()
             return
-        self.source_pill.set('原厂包：校验中…', 'warn')
-        self.task_pill.set('任务：校验中', 'warn')
-        self._log.add('校验原厂包：%s' % Path(source).name, 'info')
+        self.checking = True
+        self.source_info = None
+        self._refresh_main()
+        self.log('INFO', '开始校验原厂固件')
 
         def work():
             result = core.check_compatibility(source, self.profile_id)
@@ -808,200 +726,270 @@ class App:
             while True:
                 token, result = self.check_queue.get_nowait()
                 if token == self._check_token:
-                    self._check_done(token, result)
+                    self._check_done(result)
         except queue.Empty:
             pass
         self.root.after(100, self._poll_check)
 
-    def _check_done(self, token, result):
-        if token != self._check_token:
-            return
+    def _check_done(self, result):
+        self.checking = False
         if result['status'] == 'ok':
             info = result['info']
             self.source_info = info
-            self.source_pill.set('原厂包：匹配', 'ok')
-            self.target_pill.set('目标：%s' % info['target_version'], 'ok')
-            lines = [
-                '原厂包  %s' % info['package_sha256'][:20] + '…',
-                '目标    %s  %d B' % (info['target_filename'], info['target_size']),
-                '        %s' % info['target_sha256'][:24] + '…',
-                '模块    %d B' % core.get_profile(self.profile_id)['card']['size'],
-                '回原厂  %s' % ('已实机校验' if core.get_profile(self.profile_id)['restore'].get('camera_verified')
-                                else '未实机校验'),
-            ]
-            self.info.configure(text='\n'.join(lines))
+            self.log('OK', '校验通过：%s / %s' % (info['profile_label'], info['target_version']))
+            self.fw_label.configure(text='固件：%s' % info['target_version'])
+            profile = core.get_profile(self.profile_id)
+            self.card_label.configure(text='卡模块：%.1f KB' % (profile['card']['size'] / 1024))
             for warning in info['warnings']:
-                self._log.add(warning, 'warn')
-            self._log.add('校验通过：%s / %s' % (info['profile_label'], info['target_version']), 'ok')
-            self.task_pill.set('任务：就绪', 'muted')
+                self.log('WARN', warning)
         else:
             self.source_info = None
-            self.source_pill.set('原厂包：不匹配', 'err')
-            self.target_pill.set('目标：未知', 'err')
-            self.info.configure(text=result['message'])
-            self._log.add(result['message'].splitlines()[0], 'err')
-            self.task_pill.set('任务：校验失败', 'err')
-        self._refresh_cards()
+            self.log('ERR', result['message'].splitlines()[0])
+            self.fw_label.configure(text='固件：—')
+            self.card_label.configure(text='卡模块：—')
+        self._refresh_main()
 
-    def _refresh_cards(self):
-        ok = bool(self.source_info)
-        self.card_build.set_state(ok, '就绪' if ok else '先选择并校验原厂固件')
-        self.card_restore.set_state(ok, '就绪' if ok else '先选择并校验原厂固件')
-        self.card_card.set_state(True, '无需原厂固件')
+    # ---------------- profiles ----------------
+    def _seg_changed(self, label):
+        for p in self.profiles:
+            if p['label'] == label:
+                self._set_profile(p['id'])
+                return
 
-    def _update_disk(self):
-        try:
-            out = Path(self.out_var.get().strip() or str(Path.home()))
-            while not out.exists() and out.parent != out:
-                out = out.parent
-            free = shutil.disk_usage(out).free / (1024 ** 3)
-            self.disk_pill.set('磁盘：%.0f GB 可用' % free, 'muted')
-        except OSError:
-            self.disk_pill.set('磁盘：—', 'muted')
-        self.root.after(2000, self._update_disk)
+    def _set_profile(self, pid):
+        self.profile_id = pid
+        profile = core.get_profile(pid)
+        self.profile_seg.set(profile['label'])
+        if self.custom_panel:
+            self.custom_panel.set_profile(pid)
+        self.source_info = None
+        self.completed = False
+        self.log('INFO', '切换配置：%s' % profile['label'])
+        self._check_source(True)
 
-    # ---------------- operations ----------------
-    def _set_busy(self, busy, task=''):
-        self.busy = busy
-        self.root.configure(cursor='watch' if busy else '')
-        state = 'disabled' if busy else 'normal'
-        for card in (self.card_build, self.card_card, self.card_restore):
-            card.button.configure(state=state)
-        if busy:
-            self.progress.start(12)
-            self.task_pill.set('任务：' + (task or '处理中'), 'warn')
-        else:
-            self.progress.stop()
-            self.task_pill.set('任务：就绪', 'muted')
-
-    def _start_task(self, task, func, done):
-        if self.busy:
+    # ---------------- build ----------------
+    def _do_card(self):
+        if not self.source_info:
+            self.log('WARN', '未通过原厂固件校验。请先导入 Z_5_0150.bin。')
             return
-        self._set_busy(True, task)
-        self._log.add('开始：' + task, 'info')
-        self.runner = TaskRunner(self.root, func, done, self._log)
+        out = self.out_var.get().strip()
+        if not out:
+            self.log('WARN', '未选择输出位置。请选择文件夹后重试。')
+            return
+        pid = self.profile_id
+        if self.loadout:
+            self.log('INFO', self.loadout.summary(pid)['text'])
+        include_lut = self.opt_lut_var.get()
+        include_np3 = self.opt_np3_var.get()
+        include_sounds = self.opt_sounds_var.get()
+        self.busy = True
+        self.completed = False
+        self._refresh_main()
+        self.runner = TaskRunner(
+            self.root, lambda log: core.build_card_only(
+                out, include_lut, include_np3, include_sounds, log, pid,
+                loadout=self.loadout),
+            self._build_done, self)
         self.runner.start()
 
     def _do_build(self):
         if not self.source_info:
-            self._log.add('请先选择并校验原厂固件。', 'warn')
+            self.log('WARN', '未通过原厂固件校验。请先导入 Z_5_0150.bin。')
             return
         out = self.out_var.get().strip()
         if not out:
-            self._log.add('请选择输出位置。', 'warn')
+            self.log('WARN', '未选择输出位置。请选择文件夹后重试。')
             return
+        if not messagebox.askyesno(
+                '生成固件和卡模块',
+                '将生成 B113 固件、回原厂固件和卡模块到新的输出文件夹。\n'
+                '已有文件不会被覆盖。继续？', parent=self.root):
+            return
+        pid = self.profile_id
         source = self.source_var.get().strip()
-        pid = self.profile_id
-        if self.loadout:
-            self._log.add('配装：' + self.loadout.summary(pid)['text'], 'info')
-        self._start_task('生成固件 + 卡', lambda log: core.build_all(
-            source, out, self.opt_lut.get(), self.opt_np3.get(), self.opt_sounds.get(), log, pid,
-            loadout=self.loadout),
-            self._build_done)
-
-    def _build_done(self, result, error):
-        self._set_busy(False)
-        if error:
-            self._log.add('生成失败：' + error, 'err')
-            return
-        self.last_output = result
-        self._log.add('生成完成：%s' % result, 'ok')
-        self.task_pill.set('任务：生成完成', 'ok')
-
-    def _do_card(self):
-        out = self.out_var.get().strip()
-        if not out:
-            self._log.add('请选择输出位置。', 'warn')
-            return
-        pid = self.profile_id
-        if self.loadout:
-            self._log.add('配装：' + self.loadout.summary(pid)['text'], 'info')
-        self._start_task('生成卡上模块', lambda log: core.build_card_only(
-            out, self.opt_lut.get(), self.opt_np3.get(), self.opt_sounds.get(), log, pid,
-            loadout=self.loadout),
-            self._card_done)
-
-    def _card_done(self, result, error):
-        self._set_busy(False)
-        if error:
-            self._log.add('生成失败：' + error, 'err')
-            return
-        self.last_output = result
-        self._log.add('卡文件完成：%s' % result, 'ok')
-        self.task_pill.set('任务：卡文件完成', 'ok')
+        include_lut = self.opt_lut_var.get()
+        include_np3 = self.opt_np3_var.get()
+        include_sounds = self.opt_sounds_var.get()
+        self.busy = True
+        self.completed = False
+        self._refresh_main()
+        self.runner = TaskRunner(
+            self.root, lambda log: core.build_all(
+                source, out, include_lut, include_np3,
+                include_sounds, log, pid, loadout=self.loadout),
+            self._build_done, self)
+        self.runner.start()
 
     def _do_restore(self):
         if not self.source_info:
-            self._log.add('请先选择并校验原厂固件。', 'warn')
+            self.log('WARN', '未通过原厂固件校验。请先导入 Z_5_0150.bin。')
             return
         out = self.out_var.get().strip()
         if not out:
-            self._log.add('请选择输出位置。', 'warn')
+            self.log('WARN', '未选择输出位置。请选择文件夹后重试。')
             return
-        source = self.source_var.get().strip()
+        if not messagebox.askyesno(
+                '生成回原厂固件',
+                '将生成只含原厂 MAIN 的 EG165050.BIN。\n'
+                '写入会覆盖相机 MAIN。请先备份卡上 Z5APP.BIN。\n继续？', parent=self.root):
+            return
         pid = self.profile_id
-        self._start_task('生成回原厂模块', lambda log: core.build_restore_only(source, out, log, pid),
-                         self._restore_done)
+        self.busy = True
+        self.completed = False
+        self._refresh_main()
+        self.runner = TaskRunner(
+            self.root, lambda log: core.build_restore_only(
+                self.source_var.get().strip(), out, log, pid),
+            self._build_done, self)
+        self.runner.start()
 
-    def _restore_done(self, result, error):
-        self._set_busy(False)
+    def opt_lut(self):
+        return self.opt_lut_var.get()
+
+    def opt_np3(self):
+        return self.opt_np3_var.get()
+
+    def opt_sounds(self):
+        return self.opt_sounds_var.get()
+
+    def _build_done(self, result, error):
+        self.busy = False
         if error:
-            self._log.add('生成失败：' + error, 'err')
+            self.log('ERR', '生成未完成：%s。请检查输出目录后重试。' % error)
+            self._refresh_main()
             return
         self.last_output = result
-        self._log.add('回原厂文件完成：%s' % result, 'ok')
-        self.task_pill.set('任务：回原厂完成', 'ok')
+        self.completed = True
+        self.log('OK', '生成完成：%s' % result)
+        self._refresh_main()
 
     def _open_last(self):
         if self.last_output and Path(self.last_output).exists():
-            open_path(self.last_output)
+            os.startfile(self.last_output) if os.name == 'nt' else None
         else:
-            self._log.add('还没有可打开的生成结果。', 'warn')
+            self.log('WARN', '没有可打开的输出文件夹。请先生成卡模块。')
+
+    # ---------------- misc ----------------
+    def log(self, level, message):
+        if hasattr(self, 'logview'):
+            self.logview.add(level, message)
+
+    def _toggle_custom(self):
+        if not self.custom_panel:
+            self.log('ERR', '自定义配装不可用：%s' % (self.loadout_error or '未知错误'))
+            return
+        if self.custom_panel.winfo_manager():
+            self.custom_panel.pack_forget()
+        else:
+            self.custom_panel.pack(fill='x', padx=theme.CARD_PAD, pady=(0, 12))
+
+    def _toggle_advanced(self):
+        if self.advanced_panel.winfo_manager():
+            self.advanced_panel.pack_forget()
+        else:
+            self.advanced_panel.pack(fill='x', padx=theme.CARD_PAD, pady=(0, 12))
 
     def _open_doc(self, name):
         path = core.DOCS_DIR / name
         if path.exists():
-            open_path(path)
+            os.startfile(path) if os.name == 'nt' else None
         else:
-            self._log.add('文档缺失：%s' % name, 'err')
+            self.log('ERR', '文档缺失：%s' % name)
+
+    def _open_settings(self):
+        win = ctk.CTkToplevel(self.root)
+        win.title('设置')
+        win.geometry('520x360')
+        win.transient(self.root)
+        ctk.CTkLabel(win, text='设置', font=theme.font('title'),
+                     text_color=theme.color('text')).pack(anchor='w', padx=20, pady=(16, 8))
+        ctk.CTkLabel(win, text='外观', font=theme.font('body'),
+                     text_color=theme.color('text')).pack(anchor='w', padx=20)
+        seg = ctk.CTkSegmentedButton(
+            win, values=['跟随系统', '浅色', '深色'], height=34,
+            selected_color=theme.color('accent'), unselected_color=theme.color('chip'),
+            text_color=theme.color('text'), command=self._set_appearance)
+        seg.set('跟随系统')
+        seg.pack(anchor='w', padx=20, pady=(4, 12))
+        ctk.CTkLabel(win, text='应用数据', font=theme.font('body'),
+                     text_color=theme.color('text')).pack(anchor='w', padx=20)
+        ctk.CTkLabel(win, text=str(self.loadout.root) if self.loadout else '未加载',
+                     font=theme.font('small'), text_color=theme.color('muted'),
+                     wraplength=460, anchor='w').pack(fill='x', padx=20, pady=(4, 12))
+        ctk.CTkButton(win, text='打开数据文件夹', height=32, corner_radius=6,
+                      fg_color='transparent', border_width=1, border_color=theme.color('line'),
+                      text_color=theme.color('text'),
+                      command=lambda: os.startfile(self.loadout.root) if self.loadout else None
+                      ).pack(anchor='w', padx=20)
+        ctk.CTkButton(win, text='关闭', height=32, corner_radius=6,
+                      command=win.destroy).pack(anchor='e', padx=20, pady=16)
+
+    def _set_appearance(self, label):
+        mapping = {'跟随系统': 'System', '浅色': 'Light', '深色': 'Dark'}
+        theme.set_mode(mapping.get(label, 'System'))
+        self._theme_changed()
 
     def _toggle_theme(self):
-        self.root.theme_name = 'light' if self.root.theme_name == 'dark' else 'dark'
-        self.colors = THEMES[self.root.theme_name]
-        self.theme_btn.configure(text='浅色' if self.root.theme_name == 'dark' else '深色')
-        self._apply_theme()
+        theme.set_mode('Light' if theme.is_dark() else 'Dark')
+        self._theme_changed()
 
-    def _on_middle_resize(self, event):
-        stacked = event.width < 900
-        if stacked == self._stacked:
-            return
-        self._stacked = stacked
-        if stacked:
-            self.ops.grid(row=0, column=0, columnspan=2, sticky='ew', padx=0)
-            self.params.grid(row=1, column=0, columnspan=2, sticky='ew', pady=(10, 0))
-            self.middle.columnconfigure(0, weight=1)
-            self.middle.columnconfigure(1, weight=0)
-        else:
-            self.ops.grid(row=0, column=0, sticky='nsew', padx=(0, 10))
-            self.params.grid(row=0, column=1, sticky='nsew', pady=0)
-            self.middle.columnconfigure(0, weight=3)
-            self.middle.columnconfigure(1, weight=2)
-        self._update_profile_chips()
+    def _theme_changed(self):
+        theme.refresh_widgets(self.root)
+        self.theme_btn.configure(text='浅色' if theme.is_dark() else '深色')
+        self.dot.configure(bg=theme.color('panel'))
+        self.dot.itemconfigure(self.dot_id, fill=theme.color('muted'))
+        self.logview.refresh_theme()
+        if self.custom_panel:
+            self.custom_panel.refresh_theme()
+        self._refresh_main()
+
+    def _update_disk(self):
+        # Reserved for a future status item; keeps the header read-only.
+        self.root.after(4000, self._update_disk)
 
     def _close(self):
         if self.busy:
-            from tkinter import messagebox
-            if not messagebox.askyesno('退出', '任务还在运行，确定退出？'):
+            if not messagebox.askyesno('退出', '生成任务仍在运行。确定退出？', parent=self.root):
                 return
         self.root.destroy()
 
+    # ---------------- keyboard/palette ----------------
+    def _bind_keys(self):
+        self.root.bind('<Control-k>', lambda _e: self._open_palette())
+        self.root.bind('<Control-o>', lambda _e: self._choose_source())
+        self.root.bind('<F5>', lambda _e: self._check_source(True))
+        self.root.bind('<Return>', lambda _e: self._main_action())
+        self.root.bind('<Escape>', lambda _e: None)
+        self.source_var.trace_add('write', lambda *_a: self._schedule_check())
+
+    def _open_palette(self):
+        Palette(self)
+
+    def palette_commands(self):
+        cmds = [
+            ('导入原厂固件', 'Ctrl+O', self._choose_source),
+            ('重新检查原厂固件', 'F5', lambda: self._check_source(True)),
+            ('生成卡模块', 'Enter', self._do_card),
+            ('生成固件和卡模块', '', self._do_build),
+            ('生成回原厂固件', '', self._do_restore),
+            ('自定义装备', '', self._toggle_custom),
+            ('高级操作', '', self._toggle_advanced),
+            ('打开设置', '', self._open_settings),
+            ('切换浅色/深色', '', self._toggle_theme),
+            ('打开写入教程', '', lambda: self._open_doc('FLASH-GUIDE.md')),
+            ('打开风险说明', '', lambda: self._open_doc('RISK.md')),
+            ('查看同步状态', '', lambda: self._open_doc('SYNC_STATUS.md')),
+            ('打开输出文件夹', '', self._open_last),
+        ]
+        return cmds
+
 
 class TaskRunner:
-    def __init__(self, root, func, done, log):
+    def __init__(self, root, func, done, app):
         self.root = root
         self.func = func
         self.done = done
-        self.log = log
+        self.app = app
         self.q = queue.Queue()
 
     def start(self):
@@ -1022,7 +1010,7 @@ class TaskRunner:
             while True:
                 kind, payload = self.q.get_nowait()
                 if kind == 'log':
-                    self.log.add(payload, 'info')
+                    self.app.log('INFO', payload)
                 else:
                     result, error = payload
                     self.done(result, error)
@@ -1032,19 +1020,29 @@ class TaskRunner:
         self.root.after(80, self._poll)
 
 
-def run_gui():
+def _make_root():
     if _DND:
-        root = TkinterDnD.Tk()
-    else:
-        root = tk.Tk()
+        class Root(ctk.CTk, TkinterDnD.DnDWrapper):
+            def __init__(self):
+                ctk.CTk.__init__(self)
+                self.TkdndVersion = TkinterDnD.require(self)
+        return Root()
+    return ctk.CTk()
+
+
+def run_gui():
+    dpi = theme.enable_dpi_awareness()
+    root = _make_root()
+    theme.init(root, dpi)
     app = App(root)
     if _DND:
-        for widget in (app.source_entry, app.drop_hint):
-            widget.drop_target_register(DND_FILES)
-            widget.dnd_bind('<<Drop>>', app._on_drop)
-        app.drop_hint.configure(text='可把 Z_5_0150.bin 拖到窗口里')
-    else:
-        app.drop_hint.configure(text='拖放支持：安装 tkinterdnd2 后可用（可选）')
+        for widget in (app.source_entry, getattr(app.source_entry, '_entry', None)):
+            if widget is not None:
+                try:
+                    widget.drop_target_register(DND_FILES)
+                    widget.dnd_bind('<<Drop>>', app._on_drop)
+                except Exception:
+                    pass
     root.mainloop()
     return 0
 
@@ -1057,9 +1055,9 @@ def _on_drop(self, event):
     for path in paths:
         if str(path).lower().endswith('.bin'):
             self.source_var.set(str(path))
-            self._log.add('拖入原厂固件：%s' % path, 'info')
+            self.log('INFO', '已导入原厂固件：%s' % path)
             return
-    self._log.add('拖入的文件不是 .bin 固件。', 'warn')
+    self.log('WARN', '导入的文件不是 .bin 固件。')
 
 
 App._on_drop = _on_drop
