@@ -4,6 +4,23 @@
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-11
+
+### Added
+
+- 新增 CustomTkinter 界面、浅色和深色模式、侧边导航、资源页和日志页。
+- 新增原生 `winsound` 试听和资源映射操作。
+
+### Changed
+
+- 自定义资源配置文件从 `loadout.json` 迁移为 `config.json`，旧文件保留。
+- 界面入口改为 `src/z5toolkit/ui/app.py`，`gui.py` 只保留兼容入口。
+- README 增加徽章、Mermaid 数据流、截图和折叠技术说明。
+
+### Removed
+
+- 移除 Tkinter/ttk 界面和 `theme.py` 的 ttk 样式定义。
+
 ## [1.5.1] - 2026-12-11
 
 ### Added

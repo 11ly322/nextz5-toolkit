@@ -26,9 +26,9 @@ class LoadoutTest(unittest.TestCase):
         item = self.lo.import_asset(MAIN_LUT, name='胶片 A')
         self.assertEqual(item.kind, 'lut')
         self.assertTrue((self.root / 'custom_assets' / item.file).is_file())
-        raw = json.loads((self.root / 'loadout.json').read_text(encoding='utf-8'))
+        raw = json.loads((self.root / 'config.json').read_text(encoding='utf-8'))
         self.assertEqual(raw['inventory'][0]['file'], item.file)
-        self.assertNotIn(str(MAIN_LUT), (self.root / 'loadout.json').read_text(encoding='utf-8'))
+        self.assertNotIn(str(MAIN_LUT), (self.root / 'config.json').read_text(encoding='utf-8'))
 
     def test_equip_one_item_to_multiple_lut_slots(self):
         item = self.lo.import_asset(MAIN_LUT, name='胶片 A')
@@ -92,7 +92,7 @@ class LoadoutTest(unittest.TestCase):
         self.assertEqual(self.lo.sound_slots, {})
 
     def test_corrupt_json_raises(self):
-        (self.root / 'loadout.json').write_text('{not json', encoding='utf-8')
+        (self.root / 'config.json').write_text('{not json', encoding='utf-8')
         with self.assertRaises(loadout.LoadoutError):
             loadout.Loadout(self.root)
 
@@ -111,12 +111,12 @@ class LoadoutTest(unittest.TestCase):
     def test_v2_json_uses_target_path_and_relative_file(self):
         item = self.lo.import_asset(MAIN_LUT, name='胶片 A')
         self.lo.equip('lut', '2', item.id, 'mainline-b113')
-        raw = json.loads((self.root / 'loadout.json').read_text(encoding='utf-8'))
+        raw = json.loads((self.root / 'config.json').read_text(encoding='utf-8'))
         self.assertEqual(raw['version'], 2)
         entry = raw['slots']['mainline-b113']['LUT/2.WL3']
         self.assertEqual(entry['file'], item.file)
         self.assertEqual(entry['name'], '胶片 A')
-        self.assertNotIn(str(MAIN_LUT), (self.root / 'loadout.json').read_text(encoding='utf-8'))
+        self.assertNotIn(str(MAIN_LUT), (self.root / 'config.json').read_text(encoding='utf-8'))
 
     def test_slot_targets_match_profile_extensions(self):
         self.assertEqual(loadout.Loadout.slot_target('lut', '2', 'mainline-b113'), 'LUT/2.WL3')
@@ -138,7 +138,24 @@ class LoadoutTest(unittest.TestCase):
         }, ensure_ascii=False), encoding='utf-8')
         migrated = loadout.Loadout(old)
         self.assertEqual(migrated.slots['mainline-b113']['LUT/2.WL3'], 'abcd')
-        self.assertEqual(json.loads((old / 'loadout.json').read_text(encoding='utf-8'))['version'], 2)
+        self.assertEqual(json.loads((old / 'config.json').read_text(encoding='utf-8'))['version'], 2)
+
+    def test_legacy_loadout_v2_migrates_to_config(self):
+        old = self.tmp / 'legacy-v2'
+        (old / 'custom_assets').mkdir(parents=True)
+        src = old / 'custom_assets' / 'abcd.wl3'
+        src.write_bytes(MAIN_LUT.read_bytes())
+        (old / 'loadout.json').write_text(json.dumps({
+            'version': 2,
+            'inventory': [{'id': 'abcd', 'kind': 'lut', 'name': '旧 LUT',
+                           'file': 'abcd.wl3', 'added_at': ''}],
+            'slots': {'mainline-b113': {'LUT/2.WL3': {'file': 'abcd.wl3', 'name': '旧 LUT'}}},
+        }, ensure_ascii=False), encoding='utf-8')
+        migrated = loadout.Loadout(old)
+        self.assertEqual(migrated.path.name, 'config.json')
+        self.assertTrue((old / 'config.json').is_file())
+        self.assertTrue((old / 'loadout.json').is_file())
+        self.assertEqual(migrated.slots['mainline-b113']['LUT/2.WL3'], 'abcd')
 
     def test_invalid_extension_rejected(self):
         bad = self.tmp / 'x.txt'

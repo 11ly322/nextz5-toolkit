@@ -13,8 +13,8 @@
 - Python 3.10 或更高版本。
 - 使用 4 个空格缩进，遵循 PEP 8。
 - 公共函数写简短 docstring。
-- UI 使用标准库 tkinter/ttk，不引入第三方 UI 库。
-- 颜色、字体和 ttk 样式集中在 `src/z5toolkit/theme.py`。
+- UI 使用 CustomTkinter（CC0），颜色和字体集中在 `src/z5toolkit/ui/theme.py`。
+- 颜色、字体和控件样式集中在 `src/z5toolkit/ui/theme.py`。
 - 不在 UI 代码中写硬编码颜色值。
 - 不修改生成逻辑时，不重构无关模块。
 
@@ -22,7 +22,8 @@
 
 | 目录 | 内容 |
 | --- | --- |
-| `src/z5toolkit/` | Python 源码 |
+| `src/z5toolkit/` | 核心源码 |
+| `src/z5toolkit/ui/` | CustomTkinter 界面 |
 | `data/` | profile 补丁、卡文件和字体数据 |
 | `docs/` | 用户和开发文档 |
 | `tests/` | 单元测试 |

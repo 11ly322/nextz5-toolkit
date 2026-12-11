@@ -46,8 +46,10 @@ def main():
         '--add-data', str(ROOT / 'NOTICE.md') + sep + '.',
         '--add-data', str(ROOT / 'SYNC_STATUS.md') + sep + '.',
         '--paths', str(ROOT / 'src'),
-        '--hidden-import', 'z5toolkit.gui',
+        '--hidden-import', 'z5toolkit.ui.app',
         '--collect-submodules', 'z5toolkit',
+        '--collect-all', 'customtkinter',
+        '--collect-all', 'darkdetect',
     ]
     if not args.console:
         command.append('--windowed')

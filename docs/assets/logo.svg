@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="NextZ5 Toolkit">
+  <rect width="128" height="128" rx="24" fill="#2563EB"/>
+  <path d="M28 92V36h14l30 34V36h16v56H74L44 58v34H28z" fill="#FFFFFF"/>
+  <rect x="88" y="76" width="16" height="16" rx="4" fill="#93C5FD"/>
+</svg>

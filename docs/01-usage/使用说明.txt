@@ -52,7 +52,7 @@ SHA256SUMS.txt               文件校验和
 七、自定义资源
 --------------
 在“管理自定义资源”Tab 中导入文件。
-文件复制到 %APPDATA%\NextZ5Toolkit\custom_assets，loadout.json 记录目标文件和本地文件名。
+文件复制到 %APPDATA%\NextZ5Toolkit\custom_assets，config.json 记录目标文件和本地文件名。
 左侧选择系统资源文件，右侧选择本地文件，点击“应用替换”。
 “恢复默认”清除选中映射，不删除本地文件。
 

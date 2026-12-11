@@ -19,7 +19,7 @@ from pathlib import Path
 from . import fontrepack
 
 APP_NAME = 'NextZ5 Toolkit'
-VERSION = '1.5.1'
+VERSION = '2.0.0'
 ROOT_DIR = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[2]))
 DATA_DIR = ROOT_DIR / 'data'
 DOCS_DIR = ROOT_DIR / 'docs'
@@ -612,7 +612,7 @@ def _guide_text(profile_id=None):
         path = DOCS_DIR / name
         if path.exists():
             return path.read_text(encoding='utf-8-sig')
-    return ('%s：刷机有风险。请阅读 docs/FLASH-GUIDE.md 与 docs/RISK.md。\r\n' % profile['label'])
+    return ('%s：写入有风险。请阅读 docs/01-usage/FLASH-GUIDE.md 与 docs/02-safety/RISK.md。\r\n' % profile['label'])
 
 
 def build_all(source, output_parent, include_lut=True, include_np3=True, include_sounds=True,

@@ -62,15 +62,15 @@ body 明文包含模块目录、MAIN、包 CRC 和尾部零。XOR 表在 `data/m
 
 ## 界面
 
-- 原生 tkinter/ttk，主题 `clam`。
-- `theme.py` 管理颜色、字体、DPI、间距和控件样式。
+- CustomTkinter 界面，支持浅色和深色主题。
+- `ui/theme.py` 管理颜色、字体、DPI、间距和控件样式。
 - 两个 Tab：`生成卡模块`、`管理自定义资源`。
 - 顶部固定风险与版权横幅。
 - 事件流格式为 `[HH:MM:SS] INFO/OK/WARN/ERR  内容`。
 
 ## 自定义资源
 
-`loadout.json` v2 使用目标相对路径映射到 `custom_assets/` 中的本地文件。生成时按目标路径替换，未映射的目标使用内置文件。详见 [CUSTOM_LOADOUT.md](../03-features/CUSTOM_LOADOUT.md)。
+`config.json` v2 使用目标相对路径映射到 `custom_assets/` 中的本地文件。生成时按目标路径替换，未映射的目标使用内置文件。详见 [CUSTOM_LOADOUT.md](../03-features/CUSTOM_LOADOUT.md)。
 
 ## 参考
 

@@ -1,33 +1,47 @@
-# NextZ5 Toolkit
+<p align="center">
+  <img src="docs/assets/logo.svg" width="88" alt="NextZ5 Toolkit logo">
+</p>
 
-[![License](https://img.shields.io/badge/license-MIT-2563EB?style=flat-square)](LICENSE)
-[![Python](https://img.shields.io/badge/python-3.10%2B-2563EB?style=flat-square)](pyproject.toml)
-[![Release](https://img.shields.io/github/v/release/11ly322/nextz5-toolkit?style=flat-square&color=2563EB)](https://github.com/11ly322/nextz5-toolkit/releases)
+<h1 align="center">NextZ5 Toolkit</h1>
+
+<p align="center">
+  <strong>Windows 离线固件与卡模块生成工具</strong>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2563EB?style=flat-square" alt="License"></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/python-3.10%2B-2563EB?style=flat-square" alt="Python"></a>
+  <a href="https://github.com/11ly322/nextz5-toolkit/releases"><img src="https://img.shields.io/github/v/release/11ly322/nextz5-toolkit?style=flat-square&color=2563EB" alt="Release"></a>
+  <a href="https://github.com/11ly322/nextz5-toolkit/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/11ly322/nextz5-toolkit/ci.yml?style=flat-square&label=build" alt="Build"></a>
+</p>
 
 > [!CAUTION]
-> **AS IS 免责声明**
+> **AS IS 风险声明**
 >
 > 本软件按“原样”（AS IS）提供，不提供任何担保。固件操作存在导致设备损坏、数据丢失及保修失效的固有风险，使用者需自行承担全部后果。
 
 > [!IMPORTANT]
 > **版权声明**
 >
-> 本项目代码以 MIT 许可协议发布。默认 LUT 来自 nextz5-fw 发布（MIT）。默认快门音效由上游维护者提供，声明为无版权限制。Noto Sans CJK 字体按 SIL OFL 1.1 提供。尼康固件与商标归尼康所有，本工具不包含或再分发固件。完整声明见 [NOTICE.md](NOTICE.md) 与 `licenses/`。
+> 本项目代码以 MIT 许可协议发布。默认 LUT 来自 nextz5-fw 发布（MIT）。默认快门音效由上游维护者提供，声明为无版权限制。Noto Sans CJK 字体按 SIL OFL 1.1 提供。界面依赖 CustomTkinter（CC0）和 darkdetect（BSD-3-Clause）。尼康固件与商标归尼康所有，本工具不包含或再分发固件。
 
 ## 项目简介
 
-本工具在 Windows 本地读取尼康官方 Z 5 C 1.50 固件包，生成固件、回原厂文件和相机存储卡文件。程序不连接相机，不访问网络。
+NextZ5 Toolkit 在本地生成尼康 Z 5 固件、回原厂文件和相机存储卡文件。程序不连接相机，不访问网络。
 
-## 功能特性
+## 特性
 
-| 功能 | 输入 | 输出 |
-| --- | --- | --- |
-| 生成固件和卡模块 | 官方 `Z_5_0150.bin` | B113 或 1.9.2 固件、回原厂文件、卡文件 |
-| 生成卡模块 | 内置 p3k 或 r55 卡文件 | `Z5APP.BIN`、LUT、声音、NP3、日志占位文件 |
-| 生成回原厂固件 | 官方固件包 | 只含原厂 MAIN 的 `EG165050.BIN` |
-| 自定义资源映射 | `.WL3`、`.WL3L`、`.cube`、`.WAV` | `custom_assets/` 与 `loadout.json` |
+| 模块 | 功能 |
+| --- | --- |
+| 固件构建 | 从官方 `Z_5_0150.bin` 生成主线 B113 或历史线 1.9.2 固件 |
+| 卡模块 | 生成 `Z5APP.BIN`、LUT、声音、NP3 和日志占位文件 |
+| 回原厂 | 生成只含原厂 MAIN 的 `EG165050.BIN` |
+| 资源管理 | 导入 `.WL3`、`.WL3L`、`.cube`、`.WAV`，按目标文件映射 |
+| 界面 | 浅色和深色模式、圆角卡片、侧边导航、进度动画、事件日志 |
+| 离线运行 | 不连接设备，不启动本地服务，不访问网络 |
 
-主线 `mainline-b113` 与历史线 `legacy-1.9.2` 不能混搭。
+> [!NOTE]
+> 主线 `mainline-b113` 与历史线 `legacy-1.9.2` 不能混搭。固件和卡模块必须使用同一配置生成。
 
 ## 系统要求
 
@@ -35,8 +49,9 @@
 | --- | --- |
 | 操作系统 | Windows 10 或 Windows 11 |
 | Python | 3.10 或更高版本 |
-| 运行时依赖 | Python 标准库 |
-| 打包依赖 | PyInstaller，仅构建 exe 时使用 |
+| 界面依赖 | CustomTkinter 5.2 或更高版本，darkdetect 由 CustomTkinter 安装 |
+| 运行时 | Python 标准库和上述界面依赖 |
+| 打包 | PyInstaller |
 | 原厂固件 | 尼康 Z 5 C 1.50，`Z_5_0150.bin`，36,011,790 B |
 | 原厂包 SHA-256 | `efc0ce70dcafdd96c64e95d8d50f6b7f0509fc0c2840b28d12b6f9e4877ee776` |
 
@@ -49,6 +64,17 @@
 | 快门音效 | `SHUTTER/1..5.WAV` | 同左 | 上游维护者提供，无版权限制声明 |
 | NP3 配方 | `FC01..04.NP3` | 同左 | nextz5-fw，MIT |
 | 汉字字库 | `hans_glyphs.json.gz` | 不适用 | Noto Sans CJK，SIL OFL 1.1 |
+
+## 界面
+
+| 浅色 | 深色 |
+| --- | --- |
+| ![浅色界面](docs/assets/ui-light.png) | ![深色界面](docs/assets/ui-dark.png) |
+
+界面分为顶部状态栏、固定风险警示条、侧边导航和内容区。资源页采用左右分栏，日志页保存本次会话的事件记录。
+
+> [!TIP]
+> 顶部主题按钮切换浅色和深色模式。主题切换不会修改任何生成文件。
 
 ## 快速开始
 
@@ -76,56 +102,102 @@ python -m z5toolkit restore --source Z_5_0150.bin --out D:\out
 python -m z5toolkit build --source Z_5_0150.bin --out D:\out --profile legacy-1.9.2
 ```
 
-界面包含两个 Tab：
+## 自定义资源
 
-- `生成卡模块`：导入官方固件，选择输出位置和配置，点击“生成卡模块”。
-- `管理自定义资源`：导入 LUT 或 WAV，选择系统内置资源文件和本地文件，点击“应用替换”。声音文件可以试听。
+配置文件位于 `%APPDATA%\NextZ5Toolkit\config.json`，本地文件位于 `%APPDATA%\NextZ5Toolkit\custom_assets\`。没有映射时使用内置资源。
 
-自定义资源保存在 `%APPDATA%\NextZ5Toolkit\custom_assets\`，映射保存在 `%APPDATA%\NextZ5Toolkit\loadout.json`。没有映射时使用内置资源。详见 [自定义资源管理](docs/03-features/CUSTOM_LOADOUT.md)。
+```json
+{
+  "version": 2,
+  "inventory": [],
+  "slots": {
+    "mainline-b113": {
+      "LUT/2.WL3": {"file": "example.WL3", "name": "示例 LUT"}
+    }
+  }
+}
+```
+
+旧版本 `loadout.json` 在首次启动时复制为 `config.json`，旧文件保留。
 
 ## 构建
-
-源码目录为 `src/z5toolkit/`。测试和本地运行需要先安装为可编辑包：
 
 ```powershell
 python -m pip install -e .
 python -m unittest discover -s tests -v
 python -m z5toolkit selftest
-```
-
-生成单文件 exe：
-
-```powershell
 python -m pip install pyinstaller
 python tools\build_exe.py
 ```
 
 输出为 `dist\NextZ5-Toolkit.exe`。
 
+<details>
+<summary>命令行输出校验</summary>
+
+主线固件：
+
+```text
+EG165099.BIN  34,614,926 B
+SHA-256 2427efaaca7ed4f6d98d08f5757d2b9b52ba6de731bd8383498aae4f3073814f
+```
+
+主线卡模块：
+
+```text
+Z5APP.BIN  156,296 B
+SHA-256 8ce36dc9308aa23e420b20a0d2cf01ed4144fefa333f33243626cef7e4e65c4e
+```
+
+历史线固件：
+
+```text
+EG165099.BIN  34,610,650 B
+SHA-256 761620014ac661c477abdc83f5324446af576ba1cd366b8c285942085bc1c505
+```
+
+</details>
+
+## 数据流
+
+```mermaid
+flowchart LR
+    A[官方 Z_5_0150.bin] --> B[大小和哈希校验]
+    B --> C[profile 构建]
+    C --> D[EG165099.BIN]
+    C --> E[EG165050.BIN]
+    C --> F[card/]
+    G[config.json] --> H[资源解析]
+    I[custom_assets/] --> H
+    H --> F
+```
+
 ## 文档
 
-| 文档 | 用途 |
+| 文档 | 内容 |
 | --- | --- |
-| [SECURITY.md](SECURITY.md) | 支持的版本、漏洞报告、安全边界 |
+| [SECURITY.md](SECURITY.md) | 支持版本、漏洞报告、安全边界 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 代码风格、提交规范、PR 流程 |
-| [CHANGELOG.md](CHANGELOG.md) | 版本变更 |
-| [SYNC_STATUS.md](SYNC_STATUS.md) | 固件能力与工具覆盖状态 |
+| [CHANGELOG.md](CHANGELOG.md) | Keep a Changelog |
+| [SYNC_STATUS.md](SYNC_STATUS.md) | 固件能力和工具覆盖状态 |
 | [docs/README.md](docs/README.md) | 文档索引 |
-| [docs/01-usage/FLASH-GUIDE.md](docs/01-usage/FLASH-GUIDE.md) | 写入步骤 |
-| [docs/02-safety/RISK.md](docs/02-safety/RISK.md) | 风险与适用范围 |
-| [docs/03-features/CUSTOM_LOADOUT.md](docs/03-features/CUSTOM_LOADOUT.md) | 自定义资源映射 |
-| [docs/04-development/TECHNICAL.md](docs/04-development/TECHNICAL.md) | 格式、补丁、构建与校验 |
+| [docs/01-usage](docs/01-usage) | 写入、离线说明、FAQ |
+| [docs/02-safety](docs/02-safety) | 风险、回原厂、SAPP 救援 |
+| [docs/03-features](docs/03-features) | 自定义资源管理 |
+| [docs/04-development](docs/04-development) | 格式、补丁、构建与校验 |
 
-## 许可协议
+## 许可
 
-本项目代码以 MIT 许可协议发布，见 [LICENSE](LICENSE)。
+本项目代码以 MIT 许可协议发布，见 [LICENSE](LICENSE)。第三方声明见 [NOTICE.md](NOTICE.md)。
 
-## 第三方资源版权
+## 第三方资源
 
 - 卡模块 p3k 来自 nextz5-fw 发布，MIT。
 - 默认 LUT 来自 nextz5-fw 和 WonderLantern 发布，MIT。
 - 默认快门音效由上游维护者提供，声明为无版权限制。
+- 界面使用 CustomTkinter（CC0）和 darkdetect（BSD-3-Clause）。
 - Noto Sans 和 Noto Sans CJK 字体按 SIL OFL 1.1 提供。
 - 尼康固件、商标和相关材料归尼康所有。本工具不包含固件本体、解密镜像、密钥或相机 dump。
 
-完整第三方声明见 [NOTICE.md](NOTICE.md)。
+> [!WARNING]
+> 回原厂只使用工具生成的 `EG165050.BIN`，它只重写 MAIN。不要使用尼康官网完整包执行恢复。

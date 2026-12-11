@@ -6,7 +6,7 @@
 
 ```text
 %APPDATA%\NextZ5Toolkit\
-├─ loadout.json
+├─ config.json
 └─ custom_assets\
    ├─ 1a2b3c4d.WL3
    ├─ 5e6f7a8b.WL3L
@@ -14,9 +14,9 @@
    └─ 3f4a5b6c.WAV
 ```
 
-导入使用 `shutil.copy2` 复制到 `custom_assets/`。`loadout.json` 只记录文件名和目标相对路径，不记录外部绝对路径。
+导入使用 `shutil.copy2` 复制到 `custom_assets/`。`config.json` 只记录文件名和目标相对路径，不记录外部绝对路径。
 
-## loadout.json v2
+## config.json v2
 
 ```json
 {
@@ -42,7 +42,7 @@
 }
 ```
 
-旧 v1 文件首次加载时自动迁移到 v2。
+旧 v1 文件首次加载时自动迁移到 v2。旧版本 `loadout.json` 会复制为 `config.json`，旧文件保留。
 
 ## 目标文件
 

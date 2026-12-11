@@ -120,7 +120,8 @@ class Loadout:
     def __init__(self, root=None):
         self.root = Path(root) if root else default_root()
         self.assets = self.root / 'custom_assets'
-        self.path = self.root / 'loadout.json'
+        self.path = self.root / 'config.json'
+        self.legacy_path = self.root / 'loadout.json'
         self.inventory: list[InventoryItem] = []
         self.slots: dict[str, dict[str, str]] = {}   # profile -> target_rel -> item id
         self.lut_slots: dict[str, str] = {}           # compatibility view (mainline)
@@ -133,13 +134,15 @@ class Loadout:
         self.slots = {}
         self.lut_slots = {}
         self.sound_slots = {}
+        if not self.path.exists() and self.legacy_path.exists():
+            shutil.copyfile(self.legacy_path, self.path)
         if not self.path.exists():
             self._save()
             return
         try:
             data = json.loads(self.path.read_text(encoding='utf-8'))
         except (OSError, ValueError) as e:
-            raise LoadoutError('loadout.json 无法读取：%s' % e)
+            raise LoadoutError('config.json 无法读取：%s' % e)
         version = data.get('version')
         if version == VERSION:
             self._load_v2(data)
@@ -147,12 +150,12 @@ class Loadout:
             self._load_v1(data)
             self._save()
         else:
-            raise LoadoutError('loadout.json 版本不支持：%r' % version)
+            raise LoadoutError('config.json 版本不支持：%r' % version)
         self._sync_compat()
 
     def _load_inventory(self, items):
         if not isinstance(items, list):
-            raise LoadoutError('loadout.json inventory 不是数组')
+            raise LoadoutError('config.json inventory 不是数组')
         seen = set()
         for raw in items:
             try:
@@ -160,7 +163,7 @@ class Loadout:
                     id=str(raw['id']), kind=str(raw['kind']), name=str(raw['name']),
                     file=str(raw['file']), added_at=str(raw.get('added_at') or ''))
             except (KeyError, TypeError):
-                raise LoadoutError('loadout.json 有本地文件项缺字段')
+                raise LoadoutError('config.json 有本地文件项缺字段')
             if item.id in seen:
                 raise LoadoutError('本地文件 id 重复：%s' % item.id)
             if item.kind not in ('lut', 'sound'):
@@ -179,11 +182,11 @@ class Loadout:
         self._load_inventory(data.get('inventory'))
         raw_slots = data.get('slots')
         if not isinstance(raw_slots, dict):
-            raise LoadoutError('loadout.json slots 不是对象')
+            raise LoadoutError('config.json slots 不是对象')
         known = {i.file: i for i in self.inventory}
         for profile_id, targets in raw_slots.items():
             if profile_id not in LUT_SLOTS:
-                raise LoadoutError('loadout.json 有未知配置：%s' % profile_id)
+                raise LoadoutError('config.json 有未知配置：%s' % profile_id)
             if not isinstance(targets, dict):
                 raise LoadoutError('%s slots 不是对象' % profile_id)
             allowed = {target for _kind, _slot, target in self.slot_targets(profile_id)}
@@ -209,7 +212,7 @@ class Loadout:
         old_lut = data.get('lut_slots') or {}
         old_sound = data.get('sound_slots') or {}
         if not isinstance(old_lut, dict) or not isinstance(old_sound, dict):
-            raise LoadoutError('loadout.json v1 目标文件格式不对')
+            raise LoadoutError('config.json v1 目标文件格式不对')
         for key, value in old_lut.items():
             item_id = str(value.get('id')) if isinstance(value, dict) else None
             item = self._item(item_id) if item_id else None

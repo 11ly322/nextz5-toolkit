@@ -25,8 +25,10 @@
 | [WonderLantern/z5-sapp-rescue](https://github.com/WonderLantern/z5-sapp-rescue) | 见其仓库 | SAPP 救援思路；本仓库不分发其文件 |
 | [11ly322/nextz5-fw](https://github.com/11ly322/nextz5-fw) | MIT | B113/p3k、LUT、柔光、NP3、回原厂实测与文档 |
 | Noto Sans / Noto Sans CJK SC | SIL OFL 1.1 | 主线字体重排与历史线电量字体 |
+| CustomTkinter | CC0 1.0 | 桌面界面控件 |
+| darkdetect | BSD-3-Clause | 系统明暗模式检测 |
 
-完整 OFL 文本见 `licenses/OFL-Noto-CJK.txt`；WonderLantern 的 MIT 文本见 `licenses/wonder-lantern-z5-MIT.txt`。
+完整 OFL 文本见 `licenses/OFL-Noto-CJK.txt`；WonderLantern 的 MIT 文本见 `licenses/wonder-lantern-z5-MIT.txt`；CustomTkinter 和 darkdetect 的许可证见 `licenses/`。
 
 ## 默认快门音效
 

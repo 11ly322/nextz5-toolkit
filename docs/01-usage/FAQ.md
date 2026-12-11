@@ -12,7 +12,7 @@
 
 ## 需要安装第三方库吗
 
-不需要。界面使用 Python 标准库 tkinter/ttk。从源码打包 exe 时需要 PyInstaller，运行 exe 不需要。
+需要安装 CustomTkinter，它由 `pip install -e .` 自动安装。从源码打包 exe 时需要 PyInstaller，运行 exe 不需要。
 
 ## 主线为什么显示 C 1.50
 

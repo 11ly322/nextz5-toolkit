@@ -6,8 +6,8 @@
 
 | 版本 | 安全更新 |
 | --- | --- |
-| 1.5.x | 支持 |
-| 1.4.x 及更早 | 不提供安全更新 |
+| 2.0.x | 支持 |
+| 1.5.x 及更早 | 不提供安全更新 |
 
 旧版本用户可以升级到最新版本后再报告问题。
 
@@ -38,7 +38,7 @@
 - 固件写入由使用者手动完成。设备损坏、数据丢失和保修失效属于操作风险。
 - 工具不提供相机传输、OTA、调试或远程控制能力。
 - 生成文件和卡文件可能包含尼康代码。不要公开分发。
-- 自定义资源只从 `%APPDATA%\NextZ5Toolkit\custom_assets\` 读取。导入文件会复制到该目录，`loadout.json` 不保存外部绝对路径。
+- 自定义资源只从 `%APPDATA%\NextZ5Toolkit\custom_assets\` 读取。导入文件会复制到该目录，`config.json` 不保存外部绝对路径。
 - 工具拒绝未知 profile、哈希不匹配、补丁不匹配和卡文件哈希不匹配的输入。
 
 ### 不属于安全漏洞的情况
@@ -49,4 +49,4 @@
 
 ## 依赖
 
-运行时只使用 Python 标准库。打包 exe 时使用 PyInstaller，属于构建依赖，不进入运行时逻辑。
+运行时使用 Python 标准库和 CustomTkinter（CC0），darkdetect（BSD-3-Clause）由 CustomTkinter 安装。打包 exe 时使用 PyInstaller。
