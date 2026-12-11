@@ -3,6 +3,7 @@
 单元测试目录。
 
 ```powershell
+python -m pip install -e .
 python -m unittest discover -s tests -v
 ```
 

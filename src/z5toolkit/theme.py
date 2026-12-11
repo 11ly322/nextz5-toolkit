@@ -30,7 +30,6 @@ COLORS = {
     'risk': '#B7791F',
 }
 
-SPACE = {4: 4, 8: 8, 12: 12, 16: 16, 24: 24}
 BUTTON_H = 36
 INPUT_H = 32
 ROW_H = 28

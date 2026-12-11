@@ -1,0 +1,52 @@
+name: Bug report
+description: Report a reproducible defect in the toolkit
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach Nikon firmware, generated firmware, decrypted images, or camera dumps.
+        Use the private security advisory for vulnerabilities.
+  - type: input
+    id: version
+    attributes:
+      label: Toolkit version
+      description: Output of `python -m z5toolkit --version`
+      placeholder: "1.5.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: "Windows 11 23H2"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include commands and file types. Do not include firmware files.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include the full error text and relevant log lines.
+    validations:
+      required: true
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional context
+      description: Output folder names, config id, and screenshots without firmware content.
+    validations:
+      required: false

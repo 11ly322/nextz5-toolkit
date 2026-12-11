@@ -227,7 +227,3 @@ def make_wl3_named(cube_path, zh_name: str, en_name: str) -> bytes:
     core = make_wl3(cube_path, zh_name, en_name)
     table = core[22:]
     return core + _name_block(zh_name, en_name) + b'Z5TH' + struct.pack('<I', 0) + _thumbnail_png(table)
-
-
-def make_thumb(cube_path) -> bytes:
-    return _thumbnail_png(cube_to_table(cube_path))

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""NextZ5 Toolkit — local Z 5 firmware / card-module builder."""
+"""NextZ5 Toolkit local Z 5 firmware and card-module builder."""
 
 from .core import APP_NAME, VERSION
 

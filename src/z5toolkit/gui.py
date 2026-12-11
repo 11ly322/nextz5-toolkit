@@ -21,7 +21,7 @@ except ImportError:
     winsound = None
 
 APP_TITLE = 'NextZ5 Toolkit'
-RISK = '固件写入或生成卡模块可能导致设备故障、数据丢失或保修失效。'
+RISK = '本软件按“原样”（AS IS）提供，不提供任何明示或暗示的担保。固件写入或生成卡模块可能导致设备故障、数据丢失或保修失效。'
 COPYRIGHT = ('本项目代码以 MIT 许可协议发布。默认 LUT 来自 nextz5-fw 发布（MIT）。'
              '默认快门音效由上游维护者提供，声明为无版权限制。'
              'Noto Sans CJK 字体按 SIL OFL 1.1 提供。'
@@ -186,9 +186,9 @@ class App:
         self.dot.pack(side='left', padx=(0, 6))
         self.dot_id = self.dot.create_oval(1, 1, 9, 9, fill=theme.color('muted'), outline='')
         ttk.Label(row, text='设备未连接（离线工具）', style='TopTitle.TLabel').pack(side='left')
-        self.fw_label = ttk.Label(row, text='固件：—', style='Step.TLabel')
+        self.fw_label = ttk.Label(row, text='固件：未检测', style='Step.TLabel')
         self.fw_label.pack(side='left', padx=(24, 0))
-        self.card_label = ttk.Label(row, text='卡模块：—', style='Step.TLabel')
+        self.card_label = ttk.Label(row, text='卡模块：未检测', style='Step.TLabel')
         self.card_label.pack(side='left', padx=(16, 0))
         ttk.Button(row, text='设置', style='Ghost.TButton',
                    command=self._open_settings).pack(side='right')
@@ -583,8 +583,8 @@ class App:
                 self.log('WARN', warning)
         else:
             self.source_info = None
-            self.fw_label.configure(text='固件：—')
-            self.card_label.configure(text='卡模块：—')
+            self.fw_label.configure(text='固件：未检测')
+            self.card_label.configure(text='卡模块：未检测')
             self.log('ERR', result['message'].splitlines()[0])
         self._refresh_main()
 

@@ -45,12 +45,13 @@ def main():
         '--add-data', str(ROOT / 'LICENSE') + sep + '.',
         '--add-data', str(ROOT / 'NOTICE.md') + sep + '.',
         '--add-data', str(ROOT / 'SYNC_STATUS.md') + sep + '.',
+        '--paths', str(ROOT / 'src'),
         '--hidden-import', 'z5toolkit.gui',
         '--collect-submodules', 'z5toolkit',
     ]
     if not args.console:
         command.append('--windowed')
-    command.append(str(ROOT / 'nextz5-toolkit.py'))
+    command.append(str(ROOT / 'src' / 'z5toolkit' / '__main__.py'))
     print(' '.join(command))
     subprocess.run(command, check=True, cwd=str(ROOT))
 

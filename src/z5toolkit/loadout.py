@@ -175,12 +175,6 @@ class Loadout:
     def _target_map(self, profile_id):
         return self.slots.setdefault(profile_id, {})
 
-    def _item_by_file(self, filename):
-        for item in self.inventory:
-            if item.file == filename:
-                return item
-        return None
-
     def _load_v2(self, data):
         self._load_inventory(data.get('inventory'))
         raw_slots = data.get('slots')

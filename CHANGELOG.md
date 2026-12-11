@@ -1,33 +1,107 @@
 # Changelog
 
-## v1.4.2
+所有重要变更记录在本文件。格式参考 Keep a Changelog。
 
-重写全部文档，按使用、安全、功能和开发四类整理 docs 目录，补充 CONTRIBUTING 和目录说明，更新风险与版权声明。用户无需修改已有输出，重新打开程序即可。
+## [Unreleased]
 
-## v1.4.1
+## [1.5.0] - 2026-12-11
 
-新增窗口顶部风险提示与版权声明，资源管理界面统一为“系统内置资源文件”和“已导入的自定义文件”，移除拖放依赖。用户无需重新生成已有输出，重新打开程序即可。
+### Added
 
-## v1.4.0
+- 新增 `SECURITY.md`、GitHub Issue 模板和 `pyproject.toml`。
+- 新增 `src/z5toolkit` 包布局和 console script `nextz5-toolkit`。
 
-界面改为纯 ttk 两 Tab，`loadout.json` 升级为 v2 目标路径映射。首次启动会自动迁移旧 v1 文件，无需手动处理。
+### Changed
 
-## v1.3.0
+- 根目录只保留开源元数据和文档，运行与打包脚本移入包目录和 `tools/`。
+- README 顶部改为 AS IS 免责声明和版权声明。
+- 文档和 UI 文案统一为工程术语。
 
-界面改为单主卡片和折叠次级操作，事件流格式统一为 `[HH:MM:SS] INFO/OK/WARN/ERR`。用户需要重新打开程序。
+### Removed
 
-## v1.2.1
+- 删除根目录 `nextz5-toolkit.py` 和 `build_exe.ps1`。
+- 删除未使用的 `theme.SPACE`、`lut_convert.make_thumb` 和 `loadout._item_by_file`。
 
-修复资源管理界面刷新时把文件对象当数组访问的问题。用户无需修改已有数据。
+## [1.4.2] - 2026-12-11
 
-## v1.2.0
+### Added
 
-新增自定义 LUT 和快门声音映射，支持 `.WL3`、`.WL3L`、`.cube` 和 `.WAV`。用户需要重新生成卡模块才能使用映射后的文件。
+- 新增 `CONTRIBUTING.md`、`docs/README.md` 和各目录 README。
 
-## v1.1.1
+### Changed
 
-新增 profile 清单校验，提前拦截错误尺寸、重叠补丁和卡文件哈希不匹配。用户无需修改已有输出。
+- README、CHANGELOG、SYNC_STATUS 重写。
+- `docs/` 重组为 `01-usage`、`02-safety`、`03-features`、`04-development`。
+- 顶部风险与版权声明补齐数据丢失、保修失效和责任边界。
 
-## v1.1.0
+### Removed
 
-同步 nextz5-fw v3.0.0，新增主线 B113 与历史线 1.9.2 两套配置。用户在生成前需要确认固件与卡模块配置一致。
+- 删除重复的 `docs/SYNC_STATUS.md`。
+
+## [1.4.1] - 2026-12-11
+
+### Added
+
+- 顶部固定风险提示与版权声明横幅。
+- 资源界面显示目标文件和当前映射。
+
+### Changed
+
+- 资源管理术语统一为“系统内置资源文件”“已导入的自定义文件”“应用替换”“恢复默认”。
+- 错误提示补齐原因和下一步。
+
+### Removed
+
+- 移除可选 `tkinterdnd2` 拖放依赖。
+
+## [1.4.0] - 2026-12-11
+
+### Added
+
+- 自定义 LUT 和声音映射，`loadout.json` v2 目标路径映射。
+- 资源管理 Tab。
+
+### Changed
+
+- 界面改为纯 ttk 两 Tab。
+- 旧 v1 `loadout.json` 自动迁移到 v2。
+
+### Removed
+
+- 移除 CustomTkinter 和 darkdetect。
+
+## [1.3.0] - 2026-12-10
+
+### Added
+
+- 单主卡片、步骤指示、折叠次级操作和统一事件流。
+
+### Changed
+
+- 界面改为 CustomTkinter 三区布局。
+
+## [1.2.1] - 2026-12-10
+
+### Fixed
+
+- 修复资源管理界面刷新时把文件对象当数组访问的问题。
+
+## [1.2.0] - 2026-12-10
+
+### Added
+
+- 自定义 LUT 和快门声音映射。
+- 支持 `.WL3`、`.WL3L`、`.cube` 和 `.WAV`。
+
+## [1.1.1] - 2026-12-10
+
+### Added
+
+- profile 清单校验，拦截尺寸错误、重叠补丁和卡文件哈希不匹配。
+
+## [1.1.0] - 2026-12-10
+
+### Added
+
+- 同步 nextz5-fw v3.0.0。
+- 主线 B113 和历史线 1.9.2 两套配置。

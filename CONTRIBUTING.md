@@ -1,6 +1,6 @@
 # 贡献指南
 
-本文件说明代码、数据和文档的修改规则。
+本文件说明代码风格、提交规范、测试和 PR 流程。
 
 ## 范围
 
@@ -8,34 +8,62 @@
 - 不修改固件侧协议，不修改卡模块内部文件结构。
 - 生成结果必须通过 `selftest`、单元测试和哈希校验。
 
+## 代码风格
+
+- Python 3.10 或更高版本。
+- 使用 4 个空格缩进，遵循 PEP 8。
+- 公共函数写简短 docstring。
+- UI 使用标准库 tkinter/ttk，不引入第三方 UI 库。
+- 颜色、字体和 ttk 样式集中在 `src/z5toolkit/theme.py`。
+- 不在 UI 代码中写硬编码颜色值。
+- 不修改生成逻辑时，不重构无关模块。
+
 ## 目录
 
 | 目录 | 内容 |
 | --- | --- |
-| `z5toolkit/` | Python 源码 |
+| `src/z5toolkit/` | Python 源码 |
 | `data/` | profile 补丁、卡文件和字体数据 |
 | `docs/` | 用户和开发文档 |
 | `tests/` | 单元测试 |
 | `tools/` | 打包和同步检查脚本 |
 | `licenses/` | 第三方许可证文本 |
 
-## 修改流程
+## 提交规范
 
-1. 修改前运行 `python -m unittest discover -s tests -v` 和 `python -m z5toolkit selftest`。
-2. 修改 profile 数据时同步更新 `firmware-manifest.json` 和相关 `patches.json`。
-3. 生成结果变化时更新 `CHANGELOG.md`。
-4. 功能覆盖变化时更新 `SYNC_STATUS.md`。
-5. 提交信息说明修改对象和结果。
+使用 Conventional Commits：
+
+```text
+feat: add custom LUT mapping
+fix: reject mismatched card hash
+docs: rewrite security policy
+refactor: move package to src
+test: cover loadout v1 migration
+build: update PyInstaller path
+chore: remove unused constants
+```
+
+提交信息使用英文动词开头，正文可写中文。一个提交只处理一件事。
 
 ## 测试
 
 ```powershell
+python -m pip install -e .
 python -m unittest discover -s tests -v
 python -m z5toolkit selftest
 python -m z5toolkit verify --source Z_5_0150.bin
 ```
 
 未实机验证的结果必须标记为候选。
+
+## PR 流程
+
+1. 从 `main` 创建分支。
+2. 修改代码、测试和文档。
+3. 运行测试和 `selftest`。
+4. 更新 `CHANGELOG.md` 的 Unreleased 区块。
+5. 提交 PR，说明修改对象、测试结果和风险。
+6. 维护者检查生成结果、文档和许可声明后合并。
 
 ## 文档规则
 
