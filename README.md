@@ -1,9 +1,15 @@
 # NextZ5 Toolkit
 
+[![License](https://img.shields.io/badge/license-MIT-2563EB?style=flat-square)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.10%2B-2563EB?style=flat-square)](pyproject.toml)
+[![Release](https://img.shields.io/github/v/release/11ly322/nextz5-toolkit?style=flat-square&color=2563EB)](https://github.com/11ly322/nextz5-toolkit/releases)
+
+> [!CAUTION]
 > **AS IS 免责声明**
 >
-> 本软件按“原样”（AS IS）提供，不提供任何明示或暗示的担保。固件操作存在导致设备损坏、数据丢失及保修失效的固有风险，使用者需自行承担全部后果。开发者不承担任何责任。
->
+> 本软件按“原样”（AS IS）提供，不提供任何担保。固件操作存在导致设备损坏、数据丢失及保修失效的固有风险，使用者需自行承担全部后果。
+
+> [!IMPORTANT]
 > **版权声明**
 >
 > 本项目代码以 MIT 许可协议发布。默认 LUT 来自 nextz5-fw 发布（MIT）。默认快门音效由上游维护者提供，声明为无版权限制。Noto Sans CJK 字体按 SIL OFL 1.1 提供。尼康固件与商标归尼康所有，本工具不包含或再分发固件。完整声明见 [NOTICE.md](NOTICE.md) 与 `licenses/`。
@@ -12,7 +18,7 @@
 
 本工具在 Windows 本地读取尼康官方 Z 5 C 1.50 固件包，生成固件、回原厂文件和相机存储卡文件。程序不连接相机，不访问网络。
 
-## 功能
+## 功能特性
 
 | 功能 | 输入 | 输出 |
 | --- | --- | --- |
@@ -25,11 +31,24 @@
 
 ## 系统要求
 
-- Windows 10 或 Windows 11。
-- Python 3.10 或更高版本。
-- 运行时只使用 Python 标准库。
-- 从源码打包 exe 时需要 PyInstaller。
-- 原厂固件必须是尼康 Z 5 C 1.50 的 `Z_5_0150.bin`，大小 36,011,790 B，SHA-256 `efc0ce70dcafdd96c64e95d8d50f6b7f0509fc0c2840b28d12b6f9e4877ee776`。
+| 项目 | 要求 |
+| --- | --- |
+| 操作系统 | Windows 10 或 Windows 11 |
+| Python | 3.10 或更高版本 |
+| 运行时依赖 | Python 标准库 |
+| 打包依赖 | PyInstaller，仅构建 exe 时使用 |
+| 原厂固件 | 尼康 Z 5 C 1.50，`Z_5_0150.bin`，36,011,790 B |
+| 原厂包 SHA-256 | `efc0ce70dcafdd96c64e95d8d50f6b7f0509fc0c2840b28d12b6f9e4877ee776` |
+
+## 内置资源
+
+| 资源 | 主线 | 历史线 | 许可 |
+| --- | --- | --- | --- |
+| 卡模块 | p3k，156,296 B | r55，127,984 B | p3k 来自 nextz5-fw，MIT |
+| LUT | `LUT/1..10.WL3` | `LUT/1..9.WL3L` | nextz5-fw / WonderLantern，MIT |
+| 快门音效 | `SHUTTER/1..5.WAV` | 同左 | 上游维护者提供，无版权限制声明 |
+| NP3 配方 | `FC01..04.NP3` | 同左 | nextz5-fw，MIT |
+| 汉字字库 | `hans_glyphs.json.gz` | 不适用 | Noto Sans CJK，SIL OFL 1.1 |
 
 ## 快速开始
 

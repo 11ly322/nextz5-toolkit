@@ -12,11 +12,11 @@ import tkinter.font as tkfont
 from tkinter import ttk
 
 COLORS = {
-    'bg': '#F7F8FA',
+    'bg': '#F3F4F6',
     'card': '#FFFFFF',
     'text': '#1F2328',
     'muted': '#5B6570',
-    'line': '#E3E6EA',
+    'line': '#E5E7EB',
     'accent': '#2563EB',
     'accent_hover': '#1D4ED8',
     'accent_text': '#FFFFFF',
@@ -26,8 +26,9 @@ COLORS = {
     'chip': '#EEF2F7',
     'chip_hover': '#E2E8F0',
     'log': '#FBFCFE',
-    'notice_bg': '#FFF8E1',
-    'risk': '#B7791F',
+    'notice_bg': '#FEF2F2',
+    'risk': '#991B1B',
+    'notice_text': '#7F1D1D',
 }
 
 BUTTON_H = 36
@@ -104,8 +105,9 @@ def _configure(s):
     s.configure('Notice.TFrame', background=c['notice_bg'], borderwidth=0, relief='flat')
     s.configure('Risk.TLabel', background=c['notice_bg'], foreground=c['risk'],
                 font=FONTS['body_bold'], borderwidth=0)
-    s.configure('Notice.TLabel', background=c['notice_bg'], foreground=c['muted'],
+    s.configure('Notice.TLabel', background=c['notice_bg'], foreground=c['notice_text'],
                 font=FONTS['small'], borderwidth=0)
+    s.configure('Divider.TFrame', background=c['line'], borderwidth=0, height=1)
 
     s.configure('TLabel', background=c['bg'], foreground=c['text'],
                 font=FONTS['body'], borderwidth=0, padding=0)

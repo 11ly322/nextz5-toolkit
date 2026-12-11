@@ -4,6 +4,19 @@
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-11
+
+### Added
+
+- README 增加 License、Python、Release 徽章和 GitHub Alert。
+- 增加 1px 水平分隔线样式。
+
+### Changed
+
+- 主背景改为 `#F3F4F6`，分割线改为 `#E5E7EB`。
+- 顶部警示条改为浅红背景和深红文字。
+- SECURITY、CONTRIBUTING、CHANGELOG 增加标题层级、引用块和检查表。
+
 ## [1.5.0] - 2026-12-11
 
 ### Added

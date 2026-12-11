@@ -19,7 +19,7 @@ from pathlib import Path
 from . import fontrepack
 
 APP_NAME = 'NextZ5 Toolkit'
-VERSION = '1.5.0'
+VERSION = '1.5.1'
 ROOT_DIR = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[2]))
 DATA_DIR = ROOT_DIR / 'data'
 DOCS_DIR = ROOT_DIR / 'docs'
