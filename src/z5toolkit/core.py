@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """NextZ5 Toolkit core: verify the official Z 5 C 1.50 package, rebuild a
-firmware profile (mainline B113 or legacy 1.9.2), build the stock-MAIN restore
+firmware profile (mainline C140, B113 or legacy 1.9.2), build the stock-MAIN restore
 module and lay out the card files.
 
 No network access, no third-party packages, no local web server.
@@ -19,7 +19,7 @@ from pathlib import Path
 from . import fontrepack
 
 APP_NAME = 'NextZ5 Toolkit'
-VERSION = '2.0.0'
+VERSION = '2.1.0'
 ROOT_DIR = Path(getattr(sys, '_MEIPASS', Path(__file__).resolve().parents[2]))
 DATA_DIR = ROOT_DIR / 'data'
 DOCS_DIR = ROOT_DIR / 'docs'
@@ -134,8 +134,10 @@ def validate_profile(manifest, profile_id=None):
         raise ToolkitError('清单尺寸矛盾：%s.layout.payload_size 应为 stock.main_size - 2' % where)
     if target['size'] != stock['main_size'] + layout['appends_size']:
         raise ToolkitError('清单尺寸矛盾：%s.target.size 应为 stock.main_size + appends_size' % where)
-    if restore['size'] != stock['main_size'] + layout['appends_size']:
-        raise ToolkitError('清单尺寸矛盾：%s.restore.size 应为 stock.main_size + appends_size' % where)
+    restore_mode = restore.get('mode', 'appends')
+    expected_restore = stock['main_size'] if restore_mode == 'stock' else stock['main_size'] + layout['appends_size']
+    if restore['size'] != expected_restore:
+        raise ToolkitError('清单尺寸矛盾：%s.restore.size 与生成模式不一致' % where)
     align = layout.get('appends_align', 4)
     if not isinstance(align, int) or align < 1 or align & (align - 1):
         raise ToolkitError('清单对齐值不对：%s.layout.appends_align' % where)
@@ -467,10 +469,13 @@ def build_restore(stock_main, manifest, appends):
     """Wrap the stock MAIN into a single-module restore file."""
     if sha256(stock_main) != manifest['stock']['main_sha256']:
         raise ToolkitError('原厂 MAIN 哈希不符合预期。')
-    out = bytearray(stock_main + appends[2:])
-    out += crc16(bytes(out)).to_bytes(2, 'big')
-    result = bytes(out)
     restore = manifest['restore']
+    if restore.get('mode') == 'stock':
+        result = bytes(stock_main)
+    else:
+        out = bytearray(stock_main + appends[2:])
+        out += crc16(bytes(out)).to_bytes(2, 'big')
+        result = bytes(out)
     if len(result) != restore['size']:
         raise ToolkitError('回原厂文件大小与清单不一致，已停止。')
     if restore.get('sha256') and sha256(result) != restore['sha256']:
@@ -538,7 +543,7 @@ def write_card(dest, include_lut=True, include_np3=True, include_sounds=True, lo
         info = files[rel]
         rel_path = Path(rel)
         kind = slot = None
-        if rel.startswith('LUT/') and rel_path.suffix.upper() in ('.WL3', '.WL3L'):
+        if rel.startswith('LUT/') and rel_path.suffix.upper() in ('.WL3', '.WL3L', '.L84'):
             kind, slot = 'lut', rel_path.stem
         elif rel.startswith('SHUTTER/') and rel_path.suffix.upper() == '.WAV':
             kind, slot = 'sound', rel_path.stem

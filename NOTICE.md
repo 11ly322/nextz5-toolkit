@@ -20,10 +20,10 @@
 
 | 项目 | 许可 | 用途 |
 | --- | --- | --- |
-| [WonderLantern/wonder-lantern-z5](https://github.com/WonderLantern/wonder-lantern-z5) | MIT | B113 固件补丁框架、字体重排、卡模块架构、菜单与功能；`tools/lut_converter` 的 WL3 包装/`.cube` 重采样思路 |
+| [WonderLantern/wonder-lantern-z5](https://github.com/WonderLantern/wonder-lantern-z5) | MIT | B113/C140 固件补丁框架、字体重排、卡模块架构、菜单与功能；WL3/L84 工具思路 |
 | [youyli03/z5mod](https://github.com/youyli03/z5mod) | MIT | 卡模块加载器、SDK、固件容器解码思路 |
 | [WonderLantern/z5-sapp-rescue](https://github.com/WonderLantern/z5-sapp-rescue) | 见其仓库 | SAPP 救援思路；本仓库不分发其文件 |
-| [11ly322/nextz5-fw](https://github.com/11ly322/nextz5-fw) | MIT | B113/p3k、LUT、柔光、NP3、回原厂实测与文档 |
+| [11ly322/nextz5-fw](https://github.com/11ly322/nextz5-fw) | MIT | B113/p3k、C125/C140、L84、NP3、回原厂实测与文档 |
 | Noto Sans / Noto Sans CJK SC | SIL OFL 1.1 | 主线字体重排与历史线电量字体 |
 | CustomTkinter | CC0 1.0 | 桌面界面控件 |
 | darkdetect | BSD-3-Clause | 系统明暗模式检测 |

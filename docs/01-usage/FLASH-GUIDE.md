@@ -6,7 +6,7 @@
 
 - 相机：尼康 Z 5。
 - 原厂固件：C 1.50，官方包 `Z_5_0150.bin`，36,011,790 B。
-- 工具配置：`mainline-b113` 或 `legacy-1.9.2`，固件与卡模块必须成对使用。
+- 工具配置：`mainline-c140`、`mainline-b113` 或 `legacy-1.9.2`，固件与卡模块必须成对使用。
 
 ## 写入前检查
 
@@ -20,7 +20,7 @@
 Get-FileHash .\EG165099.BIN -Algorithm SHA256
 ```
 
-主线哈希为 `2427efaaca7ed4f6d98d08f5757d2b9b52ba6de731bd8383498aae4f3073814f`。
+C140 主线哈希为 `a425a4f3e9ae38252a1f13819cbe982898a6b9c3e5f05572210740c18606743e`。
 
 ## 写入步骤
 
@@ -40,8 +40,9 @@ Z5APP.BIN
 SHUTTER/MENU.DAT
 SHUTTER/1.WAV ... 5.WAV
 Z5LOG/DIAG01.BIN ... DIAG20.BIN
-LUT/1.WL3 ... 10.WL3            主线
+LUT/1.L84 ... 10.L84            主线 C140
 LUT/1.WL3L ... 9.WL3L           历史线
+LUT/1.WL3 ... 10.WL3            旧主线 B113
 NIKON/CUSTOMPC/FC01.NP3 ... FC04.NP3
 ```
 

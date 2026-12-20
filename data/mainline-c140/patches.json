@@ -1,0 +1,952 @@
+{
+ "schema": 1,
+ "profile": "mainline-c140",
+ "version": "v4.0.0",
+ "label": "主线 C125 / C140",
+ "stock": {
+  "package_size": 36011790,
+  "package_sha256": "efc0ce70dcafdd96c64e95d8d50f6b7f0509fc0c2840b28d12b6f9e4877ee776",
+  "main_size": 34603578,
+  "main_sha256": "1d9742a951ea8a8ebe695fa9bb1f29a3be73e16dfe4a8372d997e903bbc58e98"
+ },
+ "target": {
+  "filename": "EG165099.BIN",
+  "version": "C125 / C140",
+  "internal_version": null,
+  "size": 34619702,
+  "sha256": "a425a4f3e9ae38252a1f13819cbe982898a6b9c3e5f05572210740c18606743e",
+  "camera_verified": true
+ },
+ "restore": {
+  "filename": "EG165050.BIN",
+  "size": 34603578,
+  "sha256": "1d9742a951ea8a8ebe695fa9bb1f29a3be73e16dfe4a8372d997e903bbc58e98",
+  "camera_verified": true,
+  "mode": "stock",
+  "recipe": "stock MAIN unchanged"
+ },
+ "layout": {
+  "payload_offset": 0,
+  "payload_size": 34603576,
+  "appends_size": 16124,
+  "appends_align": 4,
+  "appends_sha256": "2674e6481702d72c1a10d07469e19f9ef1e51073f56591750e862d67ab22cfc6",
+  "appends_file": "appends.bin"
+ },
+ "font_repack": {
+  "alias": "5=4,8=7,12=11",
+  "drop": [
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "drop_to": 16,
+  "glyphs_file": "hans_glyphs.json.gz",
+  "glyphs_sha256": "6f37beedb0d487c304f34bfa4e11688d78717f51a6020004a06ab79d07b56b4a",
+  "stock_region_sha256": "f2cbff5a3770561dae01640e4f608fe26330cb973ea64bfa786e04ca4ae4b5a0"
+ },
+ "edits": [
+  {
+   "name": "c125_00c020",
+   "offset": "0xc020",
+   "expected": "20",
+   "replacement": "40"
+  },
+  {
+   "name": "c125_0140b4",
+   "offset": "0x140b4",
+   "expected": "40818fc190",
+   "replacement": "20818fc1b0"
+  },
+  {
+   "name": "c125_043720",
+   "offset": "0x43720",
+   "expected": "006900901b2002f057fa",
+   "replacement": "dff800f0313a121200bf"
+  },
+  {
+   "name": "c125_043758",
+   "offset": "0x43758",
+   "expected": "70b5164c00250122",
+   "replacement": "dff800f0b1391212"
+  },
+  {
+   "name": "c125_052db6",
+   "offset": "0x52db6",
+   "expected": "062ec0f8589f09d084a1",
+   "replacement": "00bfdff800f0091e1212"
+  },
+  {
+   "name": "c125_07f33a",
+   "offset": "0x7f33a",
+   "expected": "2de9f041012605460021",
+   "replacement": "1bf117b000bf00bf00bf"
+  },
+  {
+   "name": "c125_081866",
+   "offset": "0x81866",
+   "expected": "d5f84401a430fff7f7fec4f8ec07",
+   "replacement": "00bfdff800f0093b121200bf00bf"
+  },
+  {
+   "name": "c125_0831e4",
+   "offset": "0x831e4",
+   "expected": "90f8cc104846fff70efe",
+   "replacement": "dff800f0f93d121200bf"
+  },
+  {
+   "name": "c125_08334c",
+   "offset": "0x8334c",
+   "expected": "90f8cc104846fff75afd",
+   "replacement": "dff800f03d3e121200bf"
+  },
+  {
+   "name": "c125_086e72",
+   "offset": "0x86e72",
+   "expected": "90f8cc20d4f8480140f079fc",
+   "replacement": "00bfdff800f0813e121200bf"
+  },
+  {
+   "name": "c125_096520",
+   "offset": "0x96520",
+   "expected": "38b50c4600212160",
+   "replacement": "dff800f051321212"
+  },
+  {
+   "name": "c125_0b16c2",
+   "offset": "0xb16c2",
+   "expected": "2de9f0410d4604464ff00007",
+   "replacement": "00bfdff800f0012e121200bf"
+  },
+  {
+   "name": "c125_0ced44",
+   "offset": "0xced44",
+   "expected": "70b5002914d00024",
+   "replacement": "dff800f08d3b1212"
+  },
+  {
+   "name": "c125_0d9162",
+   "offset": "0xd9162",
+   "expected": "10b50446fff7cbfffe49",
+   "replacement": "00bfdff800f0b9361212"
+  },
+  {
+   "name": "c125_0d918c",
+   "offset": "0xd918c",
+   "expected": "10b50446fff7b6ff",
+   "replacement": "dff800f0fd361212"
+  },
+  {
+   "name": "c125_0d91b8",
+   "offset": "0xd91b8",
+   "expected": "10b50446fff7a0ffe949",
+   "replacement": "dff800f07938121200bf"
+  },
+  {
+   "name": "c125_0d947e",
+   "offset": "0xd947e",
+   "expected": "70b514460546fff73cfe",
+   "replacement": "00bfdff800f095371212"
+  },
+  {
+   "name": "c125_0d9810",
+   "offset": "0xd9810",
+   "expected": "70b514460546fff773fc",
+   "replacement": "dff800f05137121200bf"
+  },
+  {
+   "name": "c125_122a7c",
+   "offset": "0x122a7c",
+   "expected": "2de9f84f",
+   "replacement": "77f086b4"
+  },
+  {
+   "name": "c125_122f6c",
+   "offset": "0x122f6c",
+   "expected": "95f800021e4900eb400001eb8001",
+   "replacement": "77f01ab200bf00bf00bf00bf00bf"
+  },
+  {
+   "name": "c125_123032",
+   "offset": "0x123032",
+   "expected": "95f80012fa4a95f8210201eb410102eb8101",
+   "replacement": "77f0a7b100bf00bf00bf00bf00bf00bf00bf"
+  },
+  {
+   "name": "c125_123572",
+   "offset": "0x123572",
+   "expected": "96f81e02ff4b",
+   "replacement": "76f027f700bf"
+  },
+  {
+   "name": "c125_1235d4",
+   "offset": "0x1235d4",
+   "expected": "96f81e12e64b",
+   "replacement": "76f0f6f600bf"
+  },
+  {
+   "name": "c125_123f2e",
+   "offset": "0x123f2e",
+   "expected": "f74800eb8101",
+   "replacement": "76f049f200bf"
+  },
+  {
+   "name": "c125_12445e",
+   "offset": "0x12445e",
+   "expected": "2de9f05f044642f6a07a",
+   "replacement": "00bfdff800f02d381212"
+  },
+  {
+   "name": "c125_125354",
+   "offset": "0x125354",
+   "expected": "30b5002313805380",
+   "replacement": "dff800f0b1401212"
+  },
+  {
+   "name": "c125_1255c6",
+   "offset": "0x1255c6",
+   "expected": "fff7c5fe",
+   "replacement": "74f0fdf6"
+  },
+  {
+   "name": "c125_1260f2",
+   "offset": "0x1260f2",
+   "expected": "2de9f05f04464ff0000b",
+   "replacement": "00bfdff800f0ed401212"
+  },
+  {
+   "name": "c125_1264ca",
+   "offset": "0x1264ca",
+   "expected": "fff712fe",
+   "replacement": "73f07bf7"
+  },
+  {
+   "name": "c125_12659a",
+   "offset": "0x12659a",
+   "expected": "fff7aafd",
+   "replacement": "73f013f7"
+  },
+  {
+   "name": "c125_1265d2",
+   "offset": "0x1265d2",
+   "expected": "fff78efd",
+   "replacement": "73f0f7f6"
+  },
+  {
+   "name": "c125_126ba2",
+   "offset": "0x126ba2",
+   "expected": "c2f07afc",
+   "replacement": "73f00ff4"
+  },
+  {
+   "name": "c125_126e48",
+   "offset": "0x126e48",
+   "expected": "fff753f9",
+   "replacement": "73f0bcf2"
+  },
+  {
+   "name": "c125_126e5a",
+   "offset": "0x126e5a",
+   "expected": "fff74af9",
+   "replacement": "73f0b3f2"
+  },
+  {
+   "name": "c125_14074c",
+   "offset": "0x14074c",
+   "expected": "00f5805090f82f0c34f0daf9",
+   "replacement": "dff800f08140121200bf00bf"
+  },
+  {
+   "name": "c125_140998",
+   "offset": "0x140998",
+   "expected": "b8f1000f01d0c8f8",
+   "replacement": "dff800f001271212"
+  },
+  {
+   "name": "c125_1582b2",
+   "offset": "0x1582b2",
+   "expected": "b9f1000f13d0032c11d106e0",
+   "replacement": "dff804f000bfe906121200bf"
+  },
+  {
+   "name": "c125_1583ea",
+   "offset": "0x1583ea",
+   "expected": "b9f1000f13d0032e11d106e0",
+   "replacement": "dff804f000bf2907121200bf"
+  },
+  {
+   "name": "c125_16b388",
+   "offset": "0x16b388",
+   "expected": "7df08dff",
+   "replacement": "2ff020f0"
+  },
+  {
+   "name": "c125_16d268",
+   "offset": "0x16d268",
+   "expected": "fef71bf9",
+   "replacement": "2df0acf0"
+  },
+  {
+   "name": "c125_1704a8",
+   "offset": "0x1704a8",
+   "expected": "fcf7b4fd",
+   "replacement": "29f08cf7"
+  },
+  {
+   "name": "c125_1705bc",
+   "offset": "0x1705bc",
+   "expected": "fff7dbff",
+   "replacement": "29f002f7"
+  },
+  {
+   "name": "c125_170620",
+   "offset": "0x170620",
+   "expected": "78f041fe",
+   "replacement": "29f0d0f6"
+  },
+  {
+   "name": "c125_172f96",
+   "offset": "0x172f96",
+   "expected": "70b50024",
+   "replacement": "27f0d9b1"
+  },
+  {
+   "name": "c125_174d34",
+   "offset": "0x174d34",
+   "expected": "4a46017480f8615380f86093",
+   "replacement": "dff800f09935121200bf00bf"
+  },
+  {
+   "name": "c125_174ec2",
+   "offset": "0x174ec2",
+   "expected": "085dd9b23346fff720fe",
+   "replacement": "00bfdff800f05d401212"
+  },
+  {
+   "name": "c125_175dde",
+   "offset": "0x175dde",
+   "expected": "062804d0032161700020",
+   "replacement": "00bfdff800f0b93e1212"
+  },
+  {
+   "name": "c125_17702e",
+   "offset": "0x17702e",
+   "expected": "f9f7a2fa",
+   "replacement": "23f0c9f1"
+  },
+  {
+   "name": "c125_177ffc",
+   "offset": "0x177ffc",
+   "expected": "71f053f9",
+   "replacement": "22f0e2f1"
+  },
+  {
+   "name": "c125_178818",
+   "offset": "0x178818",
+   "expected": "70b5054690f83c01",
+   "replacement": "dff800f079361212"
+  },
+  {
+   "name": "c125_1857d4",
+   "offset": "0x1857d4",
+   "expected": "04624ff000000146a4b1",
+   "replacement": "dff800f0193d121200bf"
+  },
+  {
+   "name": "c125_19bc06",
+   "offset": "0x19bc06",
+   "expected": "2de9f04f002616805680",
+   "replacement": "00bfdff800f0e9371212"
+  },
+  {
+   "name": "c125_19bcf6",
+   "offset": "0x19bcf6",
+   "expected": "2de9f04182780c460178",
+   "replacement": "00bfdff800f0c1381212"
+  },
+  {
+   "name": "c125_19cfa6",
+   "offset": "0x19cfa6",
+   "expected": "57a1384600f009f8",
+   "replacement": "fdf3e5b900bf00bf"
+  },
+  {
+   "name": "c125_1e6e6c",
+   "offset": "0x1e6e6c",
+   "expected": "01f080fa",
+   "replacement": "b3f372ba"
+  },
+  {
+   "name": "c125_1e857a",
+   "offset": "0x1e857a",
+   "expected": "0020faf7edff",
+   "replacement": "b1f3efbe00bf"
+  },
+  {
+   "name": "c125_1e92fa",
+   "offset": "0x1e92fa",
+   "expected": "7849bc3101eb800070477549d03101eb800070477349e43101eb800070477049f83101eb80007047",
+   "replacement": "00b5b1f362f800bd00bf00b5b1f35df800bd00bf00b5b1f358f800bd00bf00b5b1f353f800bd00bf"
+  },
+  {
+   "name": "c125_1e933e",
+   "offset": "0x1e933e",
+   "expected": "694901eb80007047",
+   "replacement": "b1f31db800bf00bf"
+  },
+  {
+   "name": "c125_25f140",
+   "offset": "0x25f140",
+   "expected": "e06905f0c3fc206b90f81212",
+   "replacement": "dff800f02124121200bf00bf"
+  },
+  {
+   "name": "c125_29fafc",
+   "offset": "0x29fafc",
+   "expected": "2de9f041",
+   "replacement": "faf212bc"
+  },
+  {
+   "name": "c125_2d9e58",
+   "offset": "0x2d9e58",
+   "expected": "70b5002406460ef05efb",
+   "replacement": "dff800f0e124121200bf"
+  },
+  {
+   "name": "c125_2f239e",
+   "offset": "0x2f239e",
+   "expected": "01467748",
+   "replacement": "a7f2adbf"
+  },
+  {
+   "name": "c125_3282a4",
+   "offset": "0x3282a4",
+   "expected": "fc4c90f88e01022803d1",
+   "replacement": "dff800f0a506121200bf"
+  },
+  {
+   "name": "c125_32e5e4",
+   "offset": "0x32e5e4",
+   "expected": "70b5eab1",
+   "replacement": "6bf2d6be"
+  },
+  {
+   "name": "c125_32e692",
+   "offset": "0x32e692",
+   "expected": "10b5dab1",
+   "replacement": "6bf28bbe"
+  },
+  {
+   "name": "c125_32f65a",
+   "offset": "0x32f65a",
+   "expected": "26700098",
+   "replacement": "6af2abbe"
+  },
+  {
+   "name": "c125_32f6d4",
+   "offset": "0x32f6d4",
+   "expected": "84f80002",
+   "replacement": "6af262be"
+  },
+  {
+   "name": "c125_335dcc",
+   "offset": "0x335dcc",
+   "expected": "0b461146",
+   "replacement": "64f2f6ba"
+  },
+  {
+   "name": "c125_3447fe",
+   "offset": "0x3447fe",
+   "expected": "2de9f04798b04ff00009",
+   "replacement": "dff804f000bf95221212"
+  },
+  {
+   "name": "c125_345498",
+   "offset": "0x345498",
+   "expected": "6d4840f25c4210b5",
+   "replacement": "dff800f089231212"
+  },
+  {
+   "name": "c125_345694",
+   "offset": "0x345694",
+   "expected": "a878a04208d00728",
+   "replacement": "dff800f0d9301212"
+  },
+  {
+   "name": "c125_34c7e8",
+   "offset": "0x34c7e8",
+   "expected": "2de9f041",
+   "replacement": "4df2a8bd"
+  },
+  {
+   "name": "c125_366d20",
+   "offset": "0x366d20",
+   "expected": "e1643810",
+   "replacement": "73021212"
+  },
+  {
+   "name": "c125_368dca",
+   "offset": "0x368dca",
+   "expected": "fe4800eb461778898146",
+   "replacement": "dff804f000bf69071212"
+  },
+  {
+   "name": "c125_3942bc",
+   "offset": "0x3942bc",
+   "expected": "fa69814629465046",
+   "replacement": "dff800f02d231212"
+  },
+  {
+   "name": "c125_394f4e",
+   "offset": "0x394f4e",
+   "expected": "2de9f043",
+   "replacement": "05f2f1b9"
+  },
+  {
+   "name": "c125_3ace7e",
+   "offset": "0x3ace7e",
+   "expected": "174810b5803800244078",
+   "replacement": "00bfdff800f0f12c1212"
+  },
+  {
+   "name": "c125_3acfa4",
+   "offset": "0x3acfa4",
+   "expected": "dc4810b5a43840782928",
+   "replacement": "dff800f0712d121200bf"
+  },
+  {
+   "name": "c125_3acfc4",
+   "offset": "0x3acfc4",
+   "expected": "d44810b5a43800244078",
+   "replacement": "dff800f0f528121200bf"
+  },
+  {
+   "name": "c125_3acfe6",
+   "offset": "0x3acfe6",
+   "expected": "10b543f0b9feca490024",
+   "replacement": "00bfdff800f071291212"
+  },
+  {
+   "name": "c125_3ad066",
+   "offset": "0x3ad066",
+   "expected": "2de9fe4343f078fe0546",
+   "replacement": "00bfdff800f0852a1212"
+  },
+  {
+   "name": "c125_3ad1a8",
+   "offset": "0x3ad1a8",
+   "expected": "10b5002446f0acfa30b1",
+   "replacement": "dff800f0d92a121200bf"
+  },
+  {
+   "name": "c125_3ad1c4",
+   "offset": "0x3ad1c4",
+   "expected": "10b5002446f09efa30b1",
+   "replacement": "dff800f0352b121200bf"
+  },
+  {
+   "name": "c125_3ad1e0",
+   "offset": "0x3ad1e0",
+   "expected": "10b5002446f090fa30b1",
+   "replacement": "dff800f0912b121200bf"
+  },
+  {
+   "name": "c125_3ad1fc",
+   "offset": "0x3ad1fc",
+   "expected": "10b5002446f082fa30b1",
+   "replacement": "dff800f0ed2b121200bf"
+  },
+  {
+   "name": "c125_3f1418",
+   "offset": "0x3f1418",
+   "expected": "2de9fc41",
+   "replacement": "a8f164bf"
+  },
+  {
+   "name": "c125_3f1f52",
+   "offset": "0x3f1f52",
+   "expected": "f8b5054644487030",
+   "replacement": "01b500f060f800bf"
+  },
+  {
+   "name": "c125_3f2018",
+   "offset": "0x3f2018",
+   "expected": "a06850f8250044f03bf8",
+   "replacement": "dff800f02927121200bf"
+  },
+  {
+   "name": "c125_3fd446",
+   "offset": "0x3fd446",
+   "expected": "dbf86c005f46dbf80410",
+   "replacement": "00bfdff800f0492c1212"
+  },
+  {
+   "name": "c125_40e1bc",
+   "offset": "0x40e1bc",
+   "expected": "10b5002490f88e01022812d1",
+   "replacement": "dff800f06906121200bf00bf"
+  },
+  {
+   "name": "c125_45bbf2",
+   "offset": "0x45bbf2",
+   "expected": "41f20310daf74ffa002d",
+   "replacement": "dff804f000bf89321212"
+  },
+  {
+   "name": "c125_45d0b0",
+   "offset": "0x45d0b0",
+   "expected": "ff4b0021024610b5",
+   "replacement": "dff800f095281212"
+  },
+  {
+   "name": "c125_45d1ea",
+   "offset": "0x45d1ea",
+   "expected": "8088d8f754fffff75eff",
+   "replacement": "00bfdff800f099271212"
+  },
+  {
+   "name": "c125_45d41a",
+   "offset": "0x45d41a",
+   "expected": "a888d8f73cfefff746fe",
+   "replacement": "00bfdff800f0ed271212"
+  },
+  {
+   "name": "c125_45d482",
+   "offset": "0x45d482",
+   "expected": "8088d8f708fefff712fe",
+   "replacement": "00bfdff800f041281212"
+  },
+  {
+   "name": "c125_46258f",
+   "offset": "0x46258f",
+   "expected": "22fb48911ffaf74fbe0022f9480621faf74abe",
+   "replacement": "bfdff800f0fd291212dff800f0412a121200bf"
+  },
+  {
+   "name": "c125_47bd44",
+   "offset": "0x47bd44",
+   "expected": "2de9f04f",
+   "replacement": "1ef1f2ba"
+  },
+  {
+   "name": "c125_485e66",
+   "offset": "0x485e66",
+   "expected": "f0b589b0",
+   "replacement": "14f159ba"
+  },
+  {
+   "name": "c125_485edc",
+   "offset": "0x485edc",
+   "expected": "2de9f041",
+   "replacement": "14f1f6b9"
+  },
+  {
+   "name": "c125_486064",
+   "offset": "0x486064",
+   "expected": "2de9ff4f",
+   "replacement": "14f14eb9"
+  },
+  {
+   "name": "c125_48629c",
+   "offset": "0x48629c",
+   "expected": "2de9f04f",
+   "replacement": "14f11eb8"
+  },
+  {
+   "name": "c125_48641e",
+   "offset": "0x48641e",
+   "expected": "f0b589b0",
+   "replacement": "13f159bf"
+  },
+  {
+   "name": "c125_4865be",
+   "offset": "0x4865be",
+   "expected": "2de9f04f",
+   "replacement": "13f1a5be"
+  },
+  {
+   "name": "c125_48673c",
+   "offset": "0x48673c",
+   "expected": "2de9f04f",
+   "replacement": "13f1c2bd"
+  },
+  {
+   "name": "c125_487292",
+   "offset": "0x487292",
+   "expected": "2de9f04f",
+   "replacement": "13f12bb8"
+  },
+  {
+   "name": "c125_487ac2",
+   "offset": "0x487ac2",
+   "expected": "2de9f04f",
+   "replacement": "12f117bc"
+  },
+  {
+   "name": "c125_487f8e",
+   "offset": "0x487f8e",
+   "expected": "2de9f04f",
+   "replacement": "12f1c1b9"
+  },
+  {
+   "name": "c125_492224",
+   "offset": "0x492224",
+   "expected": "591f4b10",
+   "replacement": "49021212"
+  },
+  {
+   "name": "c125_54a5ee",
+   "offset": "0x54a5ee",
+   "expected": "d0f7a4fb",
+   "replacement": "4ff0a9fe"
+  },
+  {
+   "name": "c125_5840b4",
+   "offset": "0x5840b4",
+   "expected": "2de9f05f92468346",
+   "replacement": "16f056b900bf00bf"
+  },
+  {
+   "name": "c125_59a2c4",
+   "offset": "0x59a2c4",
+   "expected": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "replacement": "dff800f0f9071212dff800f01d081212dff800f039081212dff800f055081212dff800f071081212dff800f08d081212dff800f0b1081212dff800f0d5081212dff800f0f5081212dff800f011091212dff800f02d091212dff800f049091212dff800f065091212dff800f081091212dff800f09d091212dff800f0b9091212dff800f0d5091212dff800f0ed091212dff800f0690a1212dff800f0c50a1212dff800f0150b1212dff800f0d10b1212dff800f0610c1212dff800f0d90c1212dff800f0fd0c1212dff800f0c10c1212dff800f04f0d1212dff800f0cd0d1212dff800f0170d1212dff800f0730d1212dff800f0970d1212dff800f0af0d1212dff800f0e50d1212dff800f0e50d1212"
+  },
+  {
+   "name": "c125_6fc858",
+   "offset": "0x6fc858",
+   "expected": "00449508000e27",
+   "replacement": "c0ef0b0880adfc"
+  },
+  {
+   "name": "c125_6fc875",
+   "offset": "0x6fc875",
+   "expected": "a24a0400879303",
+   "replacement": "e1f505c095a905"
+  },
+  {
+   "name": "c125_6fc890",
+   "offset": "0x6fc890",
+   "expected": "00449508000e27",
+   "replacement": "c0ef0b0880adfc"
+  },
+  {
+   "name": "c125_6fc8ad",
+   "offset": "0x6fc8ad",
+   "expected": "a24a0400879303",
+   "replacement": "e1f505c095a905"
+  },
+  {
+   "name": "c125_6fc8c8",
+   "offset": "0x6fc8c8",
+   "expected": "00449508000e27",
+   "replacement": "c0ef0b0880adfc"
+  },
+  {
+   "name": "c125_6fc8e5",
+   "offset": "0x6fc8e5",
+   "expected": "a24a0400879303",
+   "replacement": "e1f505c095a905"
+  },
+  {
+   "name": "c125_6fc900",
+   "offset": "0x6fc900",
+   "expected": "007e5603006cdc02",
+   "replacement": "c0ef0b0880adfc07"
+  },
+  {
+   "name": "c125_6fc91d",
+   "offset": "0x6fc91d",
+   "expected": "3fab0100366e01",
+   "replacement": "b4c404c0687804"
+  },
+  {
+   "name": "c125_6fc938",
+   "offset": "0x6fc938",
+   "expected": "007e5603006cdc02",
+   "replacement": "c0ef0b0880adfc07"
+  },
+  {
+   "name": "c125_6fc955",
+   "offset": "0x6fc955",
+   "expected": "3fab0100366e01",
+   "replacement": "b4c404c0687804"
+  },
+  {
+   "name": "c125_6fc970",
+   "offset": "0x6fc970",
+   "expected": "003fab0100366e01",
+   "replacement": "804a5d0540ff1005"
+  },
+  {
+   "name": "c125_6fc9a8",
+   "offset": "0x6fc9a8",
+   "expected": "003fab0100366e01",
+   "replacement": "804a5d0540ff1005"
+  },
+  {
+   "name": "c125_6fc9e0",
+   "offset": "0x6fc9e0",
+   "expected": "003fab0100366e01",
+   "replacement": "804a5d0540ff1005"
+  },
+  {
+   "name": "c125_16289d4",
+   "offset": "0x16289d4",
+   "expected": "5802e0",
+   "replacement": "800210"
+  },
+  {
+   "name": "c125_16289e8",
+   "offset": "0x16289e8",
+   "expected": "b004",
+   "replacement": "0005"
+  },
+  {
+   "name": "c125_16289fc",
+   "offset": "0x16289fc",
+   "expected": "46053804",
+   "replacement": "80073803"
+  },
+  {
+   "name": "c125_1628a10",
+   "offset": "0x1628a10",
+   "expected": "8c0a",
+   "replacement": "000f"
+  },
+  {
+   "name": "c125_165b7ac",
+   "offset": "0x165b7ac",
+   "expected": "5802e0",
+   "replacement": "800210"
+  },
+  {
+   "name": "c125_165b7c0",
+   "offset": "0x165b7c0",
+   "expected": "46053804",
+   "replacement": "80073803"
+  },
+  {
+   "name": "c125_165b7d4",
+   "offset": "0x165b7d4",
+   "expected": "960078",
+   "replacement": "a00044"
+  },
+  {
+   "name": "c125_165b7e8",
+   "offset": "0x165b7e8",
+   "expected": "d4017701",
+   "replacement": "3a02f400"
+  }
+ ],
+ "card": {
+  "module_size": 276884,
+  "module_sha256": "5b48b7f92a3356fc04314667c9e639d676fde744227701d024817954a80aab10",
+  "files": {
+   "LUT/1.L84": {
+    "size": 4259840,
+    "sha256": "6a9f8922ef11d841eed89f360beabe0b139a82a63c8114bfe23fb42baa3f01a3"
+   },
+   "LUT/2.L84": {
+    "size": 4259840,
+    "sha256": "5328e0d7fe49d72f8bb4bd432053fb281aa0cf5de64e5a76c3ba662b5e6af96f"
+   },
+   "LUT/3.L84": {
+    "size": 4259840,
+    "sha256": "1d3aea1c7ffdb8355e15434d530e956110c96e74aca6c656bee886ad899a8a7d"
+   },
+   "LUT/4.L84": {
+    "size": 4259840,
+    "sha256": "6903b9ba6260aa9465fc9e0e04f53b22a8c3beb3244bdcee2d8a1b6227f7cece"
+   },
+   "LUT/5.L84": {
+    "size": 4259840,
+    "sha256": "6dd5df4c113764aa4745ab18dc0bc969b079a65de9362785da3711e367069887"
+   },
+   "LUT/6.L84": {
+    "size": 4259840,
+    "sha256": "380f15bb4fbcc44f6eb6fcde03814c34e68385d7bc0113c0c71e3efb8960c414"
+   },
+   "LUT/7.L84": {
+    "size": 4259840,
+    "sha256": "5fb9399dd9b79512ba7c485c5b3639bd1a51af947c5823f4ad52917acbf589c2"
+   },
+   "LUT/8.L84": {
+    "size": 4259840,
+    "sha256": "ce22583d9b6f02056978256c730db98068b8401f539cf02c1484a96d4e9875f7"
+   },
+   "LUT/9.L84": {
+    "size": 4259840,
+    "sha256": "d33a70654707c3cdaa422bc7d9912f34019c9f28733666d3164cb234545f9f92"
+   },
+   "LUT/10.L84": {
+    "size": 4259840,
+    "sha256": "cc3d3e108344d940f288238a53a0f5cb5d47a46870f266747f4ba7e6d4befa38"
+   },
+   "SHUTTER/1.WAV": {
+    "size": 132532,
+    "sha256": "69649ece764b1979108db1de924d5f98438ba88ee88c5f0b471c65f5e9045109"
+   },
+   "SHUTTER/2.WAV": {
+    "size": 128180,
+    "sha256": "388248ebbbdb84171a16c36d45c839dbc2be069e64c5f505684daeaa5ef277aa"
+   },
+   "SHUTTER/3.WAV": {
+    "size": 200664,
+    "sha256": "42cfe7ef7041e2d8e4c9ab69108d2c47f9493c480ba04b370cda140a540b1826"
+   },
+   "SHUTTER/4.WAV": {
+    "size": 107776,
+    "sha256": "3392eacb34a12e0313e4555c797721dfa47303378e5be6428edc92312a1763f7"
+   },
+   "SHUTTER/5.WAV": {
+    "size": 49944,
+    "sha256": "4cf1098a888608979329b006e3461912c56d4b11b63273e8c1ac9be1e98bdf39"
+   },
+   "SHUTTER/MENU.DAT": {
+    "size": 8,
+    "sha256": "0a029efbe31e0b13e123e0d2f19e4179caa7c4c33e1f59cfe9d7fafa964e5841"
+   },
+   "Z5APP.BIN": {
+    "size": 276884,
+    "sha256": "5b48b7f92a3356fc04314667c9e639d676fde744227701d024817954a80aab10"
+   }
+  },
+  "slots": {
+   "lut": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10"
+   ],
+   "sound": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5"
+   ]
+  }
+ },
+ "features": [
+  "实况照片",
+  "像素位移",
+  "L84 LUT 新引擎（16 槽）",
+  "柔焦实时取景",
+  "宽区人脸对焦",
+  "B82 连拍定格/提速（需 C125 固件）",
+  "还原原厂 MAIN"
+ ]
+}

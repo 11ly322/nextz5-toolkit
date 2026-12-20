@@ -10,6 +10,7 @@ class ProfileManifestTest(unittest.TestCase):
         manifest = core.load_firmware_manifest()
         ids = [p['id'] for p in manifest['profiles']]
         self.assertIn('mainline-b113', ids)
+        self.assertIn('mainline-c140', ids)
         self.assertIn('legacy-1.9.2', ids)
         self.assertEqual(manifest['protocol']['version'], 1)
         self.assertFalse(manifest['protocol']['connects_to_camera'])
@@ -24,6 +25,17 @@ class ProfileManifestTest(unittest.TestCase):
         self.assertEqual(p['card']['size'], 156296)
         self.assertTrue(p['capabilities']['build_firmware'])
         self.assertFalse(p['capabilities']['flash_device'])
+
+    def test_c140_target(self):
+        p = core.get_profile('mainline-c140')
+        self.assertEqual(p['firmware']['sha256'],
+                         'a425a4f3e9ae38252a1f13819cbe982898a6b9c3e5f05572210740c18606743e')
+        self.assertEqual(p['firmware']['size'], 34619702)
+        self.assertEqual(p['card']['sha256'],
+                         '5b48b7f92a3356fc04314667c9e639d676fde744227701d024817954a80aab10')
+        self.assertEqual(p['card']['size'], 276884)
+        self.assertEqual(p['restore']['sha256'],
+                         '1d9742a951ea8a8ebe695fa9bb1f29a3be73e16dfe4a8372d997e903bbc58e98')
 
     def test_legacy_target(self):
         p = core.get_profile('legacy-1.9.2')
@@ -52,7 +64,7 @@ class PackDataTest(unittest.TestCase):
                          '70db6524052df0c86eeb421ee87f6220ca1ec0cc6743219a5f0459937b4fbaee')
 
     def test_all_card_files_exist(self):
-        for pid in ('mainline-b113', 'legacy-1.9.2'):
+        for pid in ('mainline-c140', 'mainline-b113', 'legacy-1.9.2'):
             m = core.load_manifest(pid)
             root = core.profile_data_dir(pid) / 'card'
             for rel, info in m['card']['files'].items():

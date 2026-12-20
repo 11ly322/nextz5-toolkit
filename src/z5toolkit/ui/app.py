@@ -657,7 +657,7 @@ class MainWindow:
             return
         path = filedialog.askopenfilename(
             title='导入自定义资源',
-            filetypes=[('LUT 或声音', '*.WL3 *.WL3L *.cube *.WAV'),
+            filetypes=[('LUT 或声音', '*.WL3 *.WL3L *.L84 *.cube *.WAV'),
                        ('所有文件', '*.*')])
         if not path:
             return

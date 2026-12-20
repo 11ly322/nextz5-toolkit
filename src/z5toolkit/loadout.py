@@ -30,13 +30,20 @@ from . import lut_convert
 VERSION = 2
 LUT_SLOTS = {
     'mainline-b113': tuple(str(i) for i in range(1, 11)),
+    'mainline-c140': tuple(str(i) for i in range(1, 11)),
     'legacy-1.9.2': tuple(str(i) for i in range(1, 10)),
 }
 SOUND_SLOTS = {
     'mainline-b113': tuple(str(i) for i in range(1, 6)),
+    'mainline-c140': tuple(str(i) for i in range(1, 6)),
     'legacy-1.9.2': tuple(str(i) for i in range(1, 6)),
 }
-LUT_EXTS = {'.wl3', '.wl3l', '.cube'}
+LUT_EXT_BY_PROFILE = {
+    'mainline-b113': '.WL3',
+    'mainline-c140': '.L84',
+    'legacy-1.9.2': '.WL3L',
+}
+LUT_EXTS = {'.wl3', '.wl3l', '.l84', '.cube'}
 SOUND_EXTS = {'.wav'}
 
 
@@ -112,8 +119,11 @@ def _validate_lut(path: Path):
             lut_convert.validate_core(path.read_bytes(), allow_wrapped=(ext == '.wl3'))
         except lut_convert.LutError as e:
             raise LoadoutError(str(e))
+    elif ext == '.l84':
+        if path.stat().st_size != 4259840:
+            raise LoadoutError('L84 文件大小必须为 4,259,840 B')
     else:
-        raise LoadoutError('LUT 只支持 .WL3 / .WL3L / .cube')
+        raise LoadoutError('LUT 只支持 .WL3 / .WL3L / .L84 / .cube')
 
 
 class Loadout:
@@ -277,7 +287,7 @@ class Loadout:
     def slot_target(kind, slot_key, profile_id='mainline-b113'):
         slot_key = str(slot_key)
         if kind == 'lut':
-            ext = '.WL3' if profile_id == 'mainline-b113' else '.WL3L'
+            ext = LUT_EXT_BY_PROFILE.get(profile_id, '.WL3L')
             return 'LUT/%s%s' % (slot_key, ext)
         if kind == 'sound':
             return 'SHUTTER/%s.WAV' % slot_key
@@ -325,7 +335,7 @@ class Loadout:
             raise LoadoutError('本地文件类型与目标文件不匹配：%s' % item.name)
         if kind == 'lut':
             ext = Path(item.file).suffix.lower()
-            want = '.wl3' if profile_id == 'mainline-b113' else '.wl3l'
+            want = LUT_EXT_BY_PROFILE.get(profile_id, '.wl3l').lower()
             if ext not in ('.cube', want):
                 raise LoadoutError('该 LUT 是 %s，不能替换 %s 目标文件' % (ext, target))
         self._target_map(profile_id)[target] = item.id

@@ -19,14 +19,17 @@ body 明文包含模块目录、MAIN、包 CRC 和尾部零。XOR 表在 `data/m
 
 | Profile | 固件 | 卡模块 |
 | --- | --- | --- |
+| `mainline-c140` | C125 / C140，34,619,702 B，`a425a4f3…` | C140，276,884 B，`5b48b7f9…` |
 | `mainline-b113` | B113 / B108，34,614,926 B，`2427efaa…` | p3k，156,296 B，`8ce36dc9…` |
 | `legacy-1.9.2` | 1.99，34,610,650 B，`76162001…` | r55，127,984 B，`b7833637…` |
 
 `data/<profile>/patches.json` 记录目标哈希、补丁、追加代码和卡文件哈希。
 
-## 主线 B113 构建
+## 主线 C140 与旧主线 B113 构建
 
-1. 取原厂 MAIN，去掉 2 B CRC。
+C140：从原厂 MAIN 去掉 2 B CRC，应用 132 处编辑，追加 16,124 B，计算 CRC。
+
+B113：从原厂 MAIN 去掉 2 B CRC。
 2. 使用 `hans_glyphs.json.gz` 重排字体区。
 3. 应用 105 处等长编辑。
 4. 追加 11,348 B 代码，4 B 对齐。
@@ -42,7 +45,8 @@ body 明文包含模块目录、MAIN、包 CRC 和尾部零。XOR 表在 `data/m
 
 | 配置 | LUT | 声音 | NP3 |
 | --- | --- | --- | --- |
-| 主线 | `LUT/1..10.WL3` | `SHUTTER/1..5.WAV` | `NIKON/CUSTOMPC/FC01..04.NP3` |
+| 主线 C140 | `LUT/1..10.L84` | `SHUTTER/1..5.WAV` | 无 |
+| 旧主线 B113 | `LUT/1..10.WL3` | `SHUTTER/1..5.WAV` | `NIKON/CUSTOMPC/FC01..04.NP3` |
 | 历史线 | `LUT/1..9.WL3L` | `SHUTTER/1..5.WAV` | 同上 |
 
 `Z5LOG/DIAG01..20.BIN` 为 0x40000 B 占位文件。

@@ -29,19 +29,21 @@
 
 NextZ5 Toolkit 在本地生成尼康 Z 5 固件、回原厂文件和相机存储卡文件。程序不连接相机，不访问网络。
 
+当前同步基线：nextz5-fw v4.0.0（C125 固件 + C140 卡模块）。v4.1.0 预发布未纳入本工具。
+
 ## 特性
 
 | 模块 | 功能 |
 | --- | --- |
-| 固件构建 | 从官方 `Z_5_0150.bin` 生成主线 B113 或历史线 1.9.2 固件 |
-| 卡模块 | 生成 `Z5APP.BIN`、LUT、声音、NP3 和日志占位文件 |
+| 固件构建 | 从官方 `Z_5_0150.bin` 生成主线 C125 或历史线 1.9.2 固件 |
+| 卡模块 | 生成 `Z5APP.BIN`、L84 LUT、声音和日志占位文件 |
 | 回原厂 | 生成只含原厂 MAIN 的 `EG165050.BIN` |
 | 资源管理 | 导入 `.WL3`、`.WL3L`、`.cube`、`.WAV`，按目标文件映射 |
 | 界面 | 浅色和深色模式、圆角卡片、侧边导航、进度动画、事件日志 |
 | 离线运行 | 不连接设备，不启动本地服务，不访问网络 |
 
 > [!NOTE]
-> 主线 `mainline-b113` 与历史线 `legacy-1.9.2` 不能混搭。固件和卡模块必须使用同一配置生成。
+> 主线 `mainline-c140`（C125 固件 + C140 卡模块）与旧主线 `mainline-b113`、历史线 `legacy-1.9.2` 不能混搭。
 
 ## 系统要求
 
@@ -57,12 +59,11 @@ NextZ5 Toolkit 在本地生成尼康 Z 5 固件、回原厂文件和相机存储
 
 ## 内置资源
 
-| 资源 | 主线 | 历史线 | 许可 |
+| 资源 | 主线 C140 | 历史线 | 许可 |
 | --- | --- | --- | --- |
-| 卡模块 | p3k，156,296 B | r55，127,984 B | p3k 来自 nextz5-fw，MIT |
-| LUT | `LUT/1..10.WL3` | `LUT/1..9.WL3L` | nextz5-fw / WonderLantern，MIT |
+| 卡模块 | C140，276,884 B | r55，127,984 B | C140 来自 WonderLantern，MIT |
+| LUT | `LUT/1..10.L84` | `LUT/1..9.WL3L` | WonderLantern，MIT |
 | 快门音效 | `SHUTTER/1..5.WAV` | 同左 | 上游维护者提供，无版权限制声明 |
-| NP3 配方 | `FC01..04.NP3` | 同左 | nextz5-fw，MIT |
 | 汉字字库 | `hans_glyphs.json.gz` | 不适用 | Noto Sans CJK，SIL OFL 1.1 |
 
 ## 界面
@@ -111,8 +112,8 @@ python -m z5toolkit build --source Z_5_0150.bin --out D:\out --profile legacy-1.
   "version": 2,
   "inventory": [],
   "slots": {
-    "mainline-b113": {
-      "LUT/2.WL3": {"file": "example.WL3", "name": "示例 LUT"}
+    "mainline-c140": {
+      "LUT/2.L84": {"file": "example.L84", "name": "示例 LUT"}
     }
   }
 }
@@ -138,15 +139,15 @@ python tools\build_exe.py
 主线固件：
 
 ```text
-EG165099.BIN  34,614,926 B
-SHA-256 2427efaaca7ed4f6d98d08f5757d2b9b52ba6de731bd8383498aae4f3073814f
+EG165099.BIN  34,619,702 B
+SHA-256 a425a4f3e9ae38252a1f13819cbe982898a6b9c3e5f05572210740c18606743e
 ```
 
 主线卡模块：
 
 ```text
-Z5APP.BIN  156,296 B
-SHA-256 8ce36dc9308aa23e420b20a0d2cf01ed4144fefa333f33243626cef7e4e65c4e
+Z5APP.BIN  276,884 B
+SHA-256 5b48b7f92a3356fc04314667c9e639d676fde744227701d024817954a80aab10
 ```
 
 历史线固件：
